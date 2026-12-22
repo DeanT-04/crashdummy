@@ -5,6 +5,7 @@ import { LineSegments2 } from './three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from './three/addons/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from './three/addons/lines/LineMaterial.js';
 import { $, load, make, words } from './dom.js';
+import * as look from './look.js';
 import * as sizes from './sizes.js';
 
 const unpack = (text, Type) => new Type(Uint8Array.from(atob(text), c => c.charCodeAt(0)).buffer);
@@ -15,11 +16,12 @@ const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, p
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.toneMapping = THREE.NeutralToneMapping;
-const scene = new THREE.Scene();
+renderer.localClippingEnabled = true;
+export const scene = new THREE.Scene();
 scene.up.set(0, 0, 1);
-const camera = new THREE.PerspectiveCamera(28, 1, 1, 10000);
+export const camera = new THREE.PerspectiveCamera(28, 1, 1, 10000);
 camera.up.set(0, 0, 1);
-const controls = new OrbitControls(camera, renderer.domElement);
+export const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.dampingFactor = 0.12;
 
@@ -39,19 +41,21 @@ for (const light of [key, sky]) {
 const ground = new THREE.Mesh(new THREE.CircleGeometry(1, 96), new THREE.ShadowMaterial({ opacity: 0.32 }));
 ground.receiveShadow = true;
 scene.add(ground);
-const world = new THREE.Group();
+export const world = new THREE.Group();
 scene.add(world);
 
 // ---------- soft light: while the camera rests, average many frames, each with the lights
 // moved a little. The key light becomes a wide lamp and the sky light a whole dome, so
 // shadows soften and corners darken the way they do in a room. ----------
 const SAMPLES = 96;
-const frame = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
+const frame = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4, stencilBuffer: true });
 const total = new THREE.WebGLRenderTarget(1, 1, { type: THREE.FloatType, depthBuffer: false });
 const quadCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 const quad = (texture, options) => new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: texture, depthTest: false, depthWrite: false, ...options }));
 const add = quad(frame.texture, { transparent: true, toneMapped: false }), show = quad(total.texture, {});
-let samples = 0, stageRadius = 1, stageCentre = V();
+let samples = 0;
+export let stageRadius = 1;
+export const stageCentre = V();
 const KEY = V(0.62, 0.78, 1.0).normalize();
 const halton = (i, base) => { let f = 1, r = 0; while (i) { f /= base; r += f * (i % base); i = Math.floor(i / base); } return r; };
 
@@ -81,7 +85,7 @@ function draw() {
   renderer.autoClear = true;
   samples++;
 }
-const refresh = () => { samples = 0; };
+export const refresh = () => { samples = 0; };
 
 /** The part of the window that no panel covers. */
 let free = { x: 0, y: 0, width: innerWidth, height: innerHeight };
@@ -93,8 +97,10 @@ function measureFree() {
   Object.assign($('legend').style, { left: `${(left + right) / 2}px`, maxWidth: `${right - left - 16}px`, bottom: `${sheet ? innerHeight - results.top + 8 : 18}px` });
   const y = open ? top : dock?.bottom ?? top, bottom = box('legend')?.top ?? (sheet ? results.top : innerHeight);
   free = { x: left, y, width: Math.max(right - left, 80), height: Math.max(bottom - y, 80) };
+  Object.assign($('cross').style, { left: `${freeCentre()[0]}px`, top: `${freeCentre()[1]}px` });
   Object.assign($('job').style, { left: `${(left + right) / 2}px`, top: `${y + 12}px`, maxWidth: `${right - left - 24}px` });
 }
+export const freeCentre = () => [free.x + free.width / 2, free.y + free.height / 2];
 /** Aim the camera so that its target sits in the middle of the free part, plus a jitter in pixels. */
 function centre(dx = 0, dy = 0) {
   const { width, height } = frame, scale = width / innerWidth;
@@ -168,7 +174,7 @@ function sharpEdges(points, triangles, degrees = 22) {
 }
 
 const at = (points, index) => { const out = new Float32Array(index.length * 3); index.forEach((v, i) => out.set(points.subarray(3 * v, 3 * v + 3), 3 * i)); return out; };
-const lineMaterial = new LineMaterial({ color: '#14181c', linewidth: 1.15, transparent: true, opacity: 0.62 });
+export const lineMaterial = new LineMaterial({ color: '#14181c', linewidth: 1.15, transparent: true, opacity: 0.62 });
 function lines(points, pairs) {
   const object = new LineSegments2(new LineSegmentsGeometry().setPositions(at(points, pairs)), lineMaterial);
   object.userData = { pairs };
@@ -242,9 +248,10 @@ function partMeshes() {
     geometry.setAttribute('normal', new THREE.BufferAttribute(unpack(part.normals, Float32Array), 3));
     geometry.setIndex(new THREE.BufferAttribute(triangles, 1));
     if (Object.keys(model.looks[part.look].textures ?? {}).length) geometry = boxMap(geometry, 260);
-    const mesh = new THREE.Mesh(geometry, materials[part.look]);
+    const mesh = new THREE.Mesh(geometry, materials[part.look]), pairs = sharpEdges(points, triangles);
     mesh.castShadow = mesh.receiveShadow = true;
-    const group = new THREE.Group().add(mesh, lines(points, sharpEdges(points, triangles)));
+    const group = new THREE.Group().add(mesh, lines(points, pairs));
+    group.userData = { points, pairs };
     group.name = part.label;
     group.visible = !testedPart || part.label === testedPart;
     world.add(group);
@@ -266,15 +273,16 @@ function stressMesh() {
   const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: '#d2d2d2', vertexColors: true, roughness: 0.9, envMapIntensity: 0.4, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
   mesh.castShadow = mesh.receiveShadow = true;
   const outline = lines(points, sharpEdges(points, triangles));
-  world.getObjectByName(result.spec.part).clear().add(mesh, outline);
+  const group = world.getObjectByName(result.spec.part).clear().add(mesh, outline);
+  group.userData = { points, pairs: outline.userData.pairs };
 
   const displacement = unpack(s.displacement, Float32Array), mises = unpack(s.mises, Float32Array);
   let most = 0;
   for (let i = 0; i < displacement.length; i += 3) most = Math.max(most, Math.hypot(...displacement.subarray(i, i + 3)));
   const box = new THREE.Box3().setFromArray(points), size = box.getSize(V()).length();
-  stress = { points, displacement, mises, source, geometry, outline, auto: 0.06 * size / (most || 1), size, markers: [] };
 
   const nearest = p => { let best = 0, gap = Infinity; for (let i = 0; i < points.length; i += 3) { const d = Math.hypot(points[i] - p[0], points[i + 1] - p[1], points[i + 2] - p[2]); if (d < gap) { gap = d; best = i / 3; } } return best; };
+  stress = { points, displacement, mises, source, geometry, outline, nearest, auto: 0.06 * size / (most || 1), times: 0, markers: [] };
   const solid = colour => new THREE.MeshStandardMaterial({ color: colour, roughness: 0.45 });
   const materials = { load: solid('#d9480f'), fixed: solid('#30363c') };
   const long = size * 0.11, held = result.markers.filter(m => m.kind === 'fixed');
@@ -302,7 +310,11 @@ function stressMesh() {
   stress.markers.push({ object: spot, home: V(...result.peak_at), vertex: nearest(result.peak_at), tag: tag(`Peak ${result.peak_stress_mpa.toFixed(0)} MPa`, 'peak'), reach: V() });
 }
 
-function tag(text, kind) {
+export function untag(entry) {
+  entry.element.remove();
+  tags = tags.filter(t => t !== entry);
+}
+export function tag(text, kind) {
   const element = make('span', { textContent: text, className: kind });
   $('tags').append(element);
   const entry = { element, place: V() };
@@ -313,7 +325,7 @@ function tag(text, kind) {
 /** Apply the bending and colour controls to the stress view. */
 function bend() {
   if (!stress) return;
-  const times = +$('bend').value * stress.auto, { points, displacement, mises, source, geometry } = stress;
+  const times = stress.times = +$('bend').value * stress.auto, { points, displacement, mises, source, geometry } = stress;
   const moved = points.map((v, i) => v + times * displacement[i]), position = geometry.attributes.position, colour = geometry.attributes.color;
   const allowed = result.material.strength / result.spec.safety_factor, top = $('to-peak').checked ? result.peak_stress_mpa : allowed, c = new THREE.Color();
   source.forEach((v, i) => { position.setXYZ(i, moved[3 * v], moved[3 * v + 1], moved[3 * v + 2]); stressColour(mises[v] / top, c); colour.setXYZ(i, c.r, c.g, c.b); });
@@ -330,7 +342,7 @@ function bend() {
   for (let x = 0; x < 256; x++) { g.fillStyle = `#${(over && x > 238 ? OVER : stressColour(x / (over ? 238 : 255), c)).getHexString()}`; g.fillRect(x, 0, 1, 1); }
   const span = over ? 93 : 100;
   $('ticks').replaceChildren(...[0, 0.5, 1].map(f => { const s = make('span', { textContent: `${(top * f).toFixed(0)}${f === 1 ? (over ? ' MPa allowed' : ' MPa') : ''}` }); s.style.left = `${f === 1 && over ? 100 : f * span}%`; return s; }));
-  refresh();
+  look.bent();
 }
 
 function panels(entry) {
@@ -349,7 +361,7 @@ function panels(entry) {
     const look = model.looks[part.look], swatch = make('i'), group = world.getObjectByName(part.label);
     if (look.textures?.color) swatch.style.background = `url(${look.textures.color}) center/60px`;
     else swatch.style.background = `#${new THREE.Color().setRGB(...(look.values.color ?? [0.8, 0.8, 0.8])).getHexString()}`;
-    const b = make('button', { title: words(part.material), onclick: () => { group.visible = !group.visible; b.setAttribute('aria-pressed', group.visible); refresh(); } },
+    const b = make('button', { title: words(part.material), onclick: () => { group.visible = !group.visible; b.setAttribute('aria-pressed', group.visible); look.bent(); } },
       swatch, words(part.label), make('small', { textContent: part.mass_g >= 1000 ? `${(part.mass_g / 1000).toFixed(2)} kg` : `${part.mass_g.toFixed(0)} g` }));
     b.setAttribute('aria-label', words(part.label));
     b.setAttribute('aria-pressed', group.visible);
@@ -368,23 +380,29 @@ function panels(entry) {
     ['Material', words(r.material.name)],
     ...s.loads.map(l => [words(l.name), `${+Math.hypot(...l.force).toFixed(1)} N`]),
     ...Object.entries(r.reactions_n).map(([n, f]) => [`Holds at ${words(n).toLowerCase()}`, `${Math.hypot(...f).toFixed(0)} N`]),
-    ['Mesh', `${r.mesh.elements.toLocaleString()} elements, ${r.mesh.size_mm} mm`],
+    ['Mesh', `${r.mesh.elements.toLocaleString()} elements, ${look.length(r.mesh.size_mm)}`],
     ['Peak vs coarser mesh', `${r.peak_change_from_coarser_mesh_pct > 0 ? '+' : ''}${r.peak_change_from_coarser_mesh_pct}%`],
   ];
   $('results').replaceChildren(
     make('h1', { textContent: r.verdict === 'PASS' ? 'Estimated pass' : 'Estimated fail', className: r.verdict.toLowerCase() }),
     make('p', { textContent: s.notes }),
     check(r.checks.safety_factor, `${r.safety_factor.toFixed(2)} safety factor`, `at least ${s.safety_factor} needed, so ${allowed.toFixed(0)} MPa allowed`, r.peak_stress_mpa / allowed),
-    check(r.checks.max_deflection, `${r.max_deflection_mm.toFixed(2)} mm movement`, `at most ${s.max_deflection} mm allowed`, r.max_deflection_mm / s.max_deflection),
+    check(r.checks.max_deflection, `${look.length(r.max_deflection_mm)} movement`, `at most ${look.length(s.max_deflection)} allowed`, r.max_deflection_mm / s.max_deflection),
     make('dl', {}, ...facts.flatMap(([k, v]) => [make('dt', { textContent: k }), make('dd', { textContent: v })])),
     ...(r.warnings ?? []).map(w => make('p', { textContent: w })),
     make('p', { textContent: r.note }));
 }
 
-/** Set the light, ground and shadow size to fit what is shown, and optionally the camera. */
-function fit(placeCamera) {
+/** The box around the parts on screen, exploded or bent as they are drawn. */
+export function drawnBox() {
   const box = new THREE.Box3();
-  world.children.forEach(o => { if (o.visible && o.name) box.expandByObject(o); });
+  world.children.forEach(o => { if (o.visible && o.name) { o.updateMatrixWorld(true); box.expandByObject(o.children[0]); } });
+  return box;
+}
+
+/** Set the light, ground and shadow size to fit what is shown, and optionally the camera. */
+export function fit(placeCamera) {
+  const box = drawnBox();
   if (box.isEmpty()) return;
   box.getCenter(stageCentre);
   stageRadius = box.getSize(V()).length() / 2;
@@ -422,11 +440,13 @@ async function open(placeCamera) {
   if (placeCamera) placed = false;
   $('message').textContent = entry ? '' : 'Nothing is built yet. Build a design and it will appear here.';
   if (!entry) return;
+  let newShape;
   const test = entry.tests.includes(q.get('test')) ? q.get('test') : null, base = `builds/${entry.design}/`;
   try {
     const sameModel = model && current.design === entry.design && current.stamp === entry.stamp;
     let [m, ...all] = await Promise.all([sameModel ? model : load(base + 'scene.json'), ...entry.tests.map(t => load(`${base}${t}.result.json`))]);
     if (turn !== showing) return;
+    newShape = model !== m;
     model = m;
     all = all.filter(r => r.build === m.build); // never judge this shape by another one's result
     verdicts = Object.fromEntries(all.map(r => [r.test, r.verdict]));
@@ -439,10 +459,13 @@ async function open(placeCamera) {
   testedPart = result?.spec.part ?? (q.get('test') && ['building', 'testing'].includes(entry.job?.phase) ? testedPart : null);
   empty();
   partMeshes();
-  if (result) { stressMesh(); bend(); }
+  if (result) stressMesh();
+  look.apply(newShape);
+  bend();
   panels(entry);
   measureFree();
   fit(placeCamera);
+  look.bent();
 }
 function go(change) {
   const q = new URLSearchParams({ design: current.design, ...(current.test ? { test: current.test } : {}) });
@@ -461,6 +484,8 @@ export async function take(list) {
   sizes.show();
   progress();
 }
+/** Write the panels again, e.g. in another unit. */
+export function redraw() { if (model) { panels(entry()); look.apply(false); } }
 let notice = null, dismissed = null;
 export function complain(text) { notice = text; progress(); }
 

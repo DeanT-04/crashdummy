@@ -7,8 +7,9 @@
 <link rel="icon" href="logo.svg">
 <link rel="stylesheet" href="style.css">
 <script type="importmap" nonce="{{nonce}}">{"imports":{"three":"./three/three.module.js"}}</script>
-<canvas id="view" tabindex="0" aria-label="3D view of the design. Drag to turn it, scroll to zoom. With the keyboard: arrows turn, shift and arrows move, plus and minus zoom."></canvas>
+<canvas id="view" tabindex="0" aria-label="3D view of the design. Drag to turn it, scroll to zoom. With the keyboard: arrows turn, shift and arrows move, plus and minus zoom, Enter picks the point under the cross while a tool is on."></canvas>
 <div id="tags" aria-hidden="true"></div>
+<div id="cross" aria-hidden="true"></div>
 <header>
   <select id="design" aria-label="Design"></select>
   <nav id="tabs" aria-label="Views"></nav>
@@ -20,6 +21,22 @@
     <div id="sliders"></div>
     <div class="row"><button id="keep" class="solid">Keep these sizes</button><button id="reset">Reset</button></div>
     <p id="kept"></p>
+  </section>
+  <section id="look" data-title="Look" hidden>
+    <h2>Measure</h2>
+    <div class="row"><button id="measure" class="tool">Pick two points</button><button id="unmeasure" hidden>Clear</button></div>
+    <div id="measured" aria-live="polite"></div>
+    <h2>Cut a section across</h2>
+    <div class="row" id="axes" role="group" aria-label="Section direction"></div>
+    <div id="cutting" hidden>
+      <div class="size"><label><span>Cut at</span><span><input id="cut-at" type="number"> <span id="cut-unit"></span></span></label>
+        <input id="cut" type="range" aria-label="Cut position"></div>
+      <label class="size"><span>Other side</span><input id="flip" type="checkbox"></label>
+    </div>
+    <p id="look-note"></p>
+    <div id="exploding"><h2><label for="explode">Pull apart</label></h2><input id="explode" type="range" min="0" max="1.5" step="0.01" value="0"></div>
+    <h2><label for="unit">Show lengths in</label></h2>
+    <select id="unit"><option value="mm">Millimetres</option><option value="in">Inches</option></select>
   </section>
 </aside>
 <aside id="results" aria-label="Test result" hidden></aside>
