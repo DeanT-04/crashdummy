@@ -3,6 +3,7 @@
 import os
 import shutil
 import subprocess
+import threading
 from pathlib import Path
 
 import netgen.occ as occ
@@ -13,6 +14,9 @@ import numpy as np
 TET_ORDER = [1, 0, 2, 3, 4, 5, 7, 8, 6, 9]
 # Netgen numbers a 6-node triangle's midpoints by the opposite corner (23 13 12); we use 12 23 13.
 TRI_ORDER = [0, 1, 2, 5, 3, 4]
+
+
+NETGEN = threading.Lock()  # its mesher keeps global state
 
 
 class SolveError(RuntimeError):
@@ -33,7 +37,8 @@ def find_ccx() -> str:
 
 def _run_ccx(workdir: Path) -> subprocess.CompletedProcess:
     ccx = Path(find_ccx())
-    env = dict(os.environ)  # conda-forge keeps one of ccx's Windows libraries in mingw-w64/bin
+    threads = str(min(4, os.cpu_count() or 1))  # more than 4 hardly helps this solver
+    env = {"OMP_NUM_THREADS": threads} | os.environ  # conda-forge keeps one of ccx's Windows libraries in mingw-w64/bin
     env["PATH"] = os.pathsep.join([str(ccx.parent), str(ccx.parents[1] / "mingw-w64/bin"), env["PATH"]])
     return subprocess.run([ccx, "-i", "job"], cwd=workdir, env=env, capture_output=True, text=True,
                           stdin=subprocess.DEVNULL, timeout=900)
@@ -68,17 +73,17 @@ def make_mesh(step: Path, regions: dict, size: float | None, scale: float = 1.0)
     if len(solids) != 1:
         raise SolveError(f"a stress test needs one solid part; {step.name} has {len(solids)}")
     solid = solids[0]
-    if size is None:  # about 0.7 of the wall thickness, within reason for the overall size
+    if size is None:  # about half the wall thickness, within reason for the overall size
         low, high = solid.bounding_box
         diagonal = np.linalg.norm([high[i] - low[i] for i in range(3)])
         thickness = 2 * solid.mass / sum(f.mass for f in solid.faces)
-        size = float(np.clip(0.7 * thickness, diagonal / 60, diagonal / 12))
+        size = float(np.clip(0.6 * thickness, diagonal / 70, diagonal / 12))
     size *= scale
     solid = _imprint(solid, regions)
     for face in solid.faces:
         if face.name in regions and regions[face.name].radius:
             face.maxh = min(size, regions[face.name].radius / 3 * scale)
-    mesh = occ.OCCGeometry(solid).GenerateMesh(maxh=size, curvaturesafety=2 / scale, grading=0.25)
+    mesh = occ.OCCGeometry(solid).GenerateMesh(maxh=size, curvaturesafety=2.5 / scale, grading=0.3)
     mesh.SecondOrder()
     surface = mesh.Elements2D().NumPy()
     return {
@@ -141,7 +146,8 @@ def solve(step: Path, spec, youngs: float, poisson: float, workdir: Path, scale:
     regions = {f"fixed:{r.name}": r for r in spec.fixed} | {f"load:{r.name}": r for r in spec.loads}
     if len(regions) != len(spec.fixed) + len(spec.loads):
         raise SolveError("every support and every load needs its own name")
-    mesh = make_mesh(step, regions, spec.mesh_size, scale)
+    with NETGEN:
+        mesh = make_mesh(step, regions, spec.mesh_size, scale)
     nodes, names = mesh["nodes"], np.array(mesh["names"])
     patch = {n: mesh["tris"][np.isin(mesh["face"], np.flatnonzero(names == n) + 1)] for n in regions}
     if empty := [n for n, tris in patch.items() if not len(tris)]:
@@ -152,6 +158,12 @@ def solve(step: Path, spec, youngs: float, poisson: float, workdir: Path, scale:
         loads += spread(nodes, patch[f"load:{load.name}"], load.force)[0]
     held = {r.name: np.unique(patch[f"fixed:{r.name}"]) for r in spec.fixed}
     fixed = {(int(n), "xyz".index(d)) for r in spec.fixed for n in held[r.name] for d in r.hold}
+
+    # The held directions must stop all six rigid movements, or the answer is meaningless.
+    size = np.ptp(nodes, axis=0).max()
+    rigid = [[*np.eye(3)[d], *np.cross(nodes[n] - nodes.mean(0), np.eye(3)[d]) / size] for n, d in fixed]
+    if np.linalg.matrix_rank(rigid, tol=1e-3) < 6:
+        raise SolveError("the supports leave the part free to slide or turn; hold more places or directions")
 
     job = workdir / "job"
     job.with_suffix(".frd").unlink(missing_ok=True)
@@ -169,7 +181,7 @@ def solve(step: Path, spec, youngs: float, poisson: float, workdir: Path, scale:
     reaction[~held_mask] = 0
     applied = loads.sum(0)
     if np.linalg.norm(reaction.sum(0) + applied) > 0.005 * max(np.abs(loads).sum(), 1e-9):
-        raise SolveError(f"reactions {reaction.sum(0)} do not balance the load {applied}; are the supports enough?")
+        raise SolveError(f"reactions {reaction.sum(0)} do not balance the load {applied}")
 
     xx, yy, zz, xy, yz, zx = results["STRESS"].T
     mises = np.sqrt(((xx - yy) ** 2 + (yy - zz) ** 2 + (zz - xx) ** 2) / 2 + 3 * (xy**2 + yz**2 + zx**2))

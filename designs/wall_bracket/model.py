@@ -7,6 +7,7 @@ from bd_materials.finishes import powder_coat, zinc_plate, Sheen
 from bd_materials.materials.metals import MildSteel, mild_steel
 from build123d import *
 
+view = (40, -14)  # from slightly below, so the shelf does not hide the bracket
 
 def model(
     width=50.0,  # of both plates
@@ -14,7 +15,7 @@ def model(
     reach=200.0,  # of the arm, from the wall
     thickness=5.0,  # of both plates
     gusset=5.0,  # rib thickness
-    gusset_reach=120.0,  # rib length along the arm
+    gusset_reach=165.0,  # rib length along the arm; 120 failed the lean test, see hand_calc.md
     gusset_drop=110.0,  # rib length down the wall plate
     fillet_radius=4.0,  # weld line between rib and plates
     hole=6.5,  # clearance for M6 screws
@@ -58,11 +59,11 @@ def model(
         screw.label, screw.material = f"screw_{i}", zinc
         parts.append(screw)
 
-    shelf = Pos(0, 2, 0) * Box(420, reach + 25, 22, align=(Align.CENTER, Align.MIN, Align.MIN))
+    shelf = Pos(0, 2, 0) * Box(360, reach + 25, 22, align=(Align.CENTER, Align.MIN, Align.MIN))
     shelf = fillet(shelf.edges(), 2.5)
     shelf.label, shelf.material = "shelf", "oak"
-    wall = Box(520, 40, 360, align=(Align.CENTER, Align.MAX, Align.CENTER))
-    wall = Pos(0, 0, -40) * wall
+    wall = Box(460, 40, 330, align=(Align.CENTER, Align.MAX, Align.CENTER))
+    wall = Pos(0, 0, -55) * wall
     for sx, z in screws:
         wall -= Pos(sx, 0, z) * Rot(90, 0, 0) * Cylinder(3, 60)
     wall.label, wall.material = "wall", "ceramic"

@@ -28,3 +28,31 @@ The rows are 149 - 30 = 119 mm apart, and the load's moment is taken by top scre
 - `shelf_load`: 500 x (100 - 5) / 119 = **399 N** for the top pair, 200 N each.
 
 This ignores the moment each clamped screw seat can carry itself, so the solver should show a little less.
+
+---
+
+# Results (added after solving; load and criteria unchanged)
+
+## First version, rib 120 mm long: FAILED
+
+| Test | Peak stress | Safety factor (2 needed) | Movement (1 mm allowed) | Estimate |
+|---|---|---|---|---|
+| `front_lean` | 233 MPa | **1.07** | 0.64 mm | **FAIL** |
+| `shelf_load` | 77 MPa | 3.26 | 0.23 mm | PASS |
+
+The peak sits at the end of the rib, as predicted. Plain bending gives 115 MPa there; the solver shows about twice
+that, because the narrow rib end concentrates the load. The top screw pair pulls 533 N against 588 N by hand (9% less).
+
+## Second version, rib 165 mm long: passes
+
+| Test | Peak stress | Safety factor (2 needed) | Movement (1 mm allowed) | Estimate |
+|---|---|---|---|---|
+| `front_lean` | 114 MPa | 2.20 | 0.14 mm | PASS |
+| `shelf_load` | 78 MPa | 3.21 | 0.08 mm | PASS |
+
+The rib now ends almost under the load, so the peak moves to the wall plate, where the rib stops above the lower screws
+(z = -110). By hand, the lower screws push with 588 N over the 149 - 110 = 39 mm of plain plate below the rib. Depending
+on how firmly the screw heads stop the plate turning, the bending stress is between 588 x 39 / 2 / 208.3 = 55 MPa (fully)
+and 588 x 39 / 208.3 = 110 MPa (not at all), before any local rise at the rib end. The solver's 114 MPa fits that.
+
+Not covered: the wall and its fixings, the screws themselves, welds, fatigue, and impact.

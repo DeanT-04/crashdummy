@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Strutwright</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./three/three.module.js"}}</script>
+<canvas id="view" aria-label="3D view of the design. Drag to turn it, scroll to zoom."></canvas>
+<div id="tags" aria-hidden="true"></div>
+<header>
+  <select id="design" aria-label="Design"></select>
+  <nav id="tabs" aria-label="Views"></nav>
+</header>
+<aside id="parts" aria-label="Parts"></aside>
+<aside id="results" aria-label="Test result" hidden></aside>
+<footer id="legend" hidden>
+  <div class="scale"><canvas id="ramp" width="256" height="1"></canvas><div id="ticks"></div></div>
+  <label>Bending drawn <output id="times"></output> larger
+    <input id="bend" type="range" min="0" max="2" step="0.01" value="1"></label>
+  <label><input id="to-peak" type="checkbox"> Scale to peak</label>
+</footer>
+<p id="message" role="status"></p>
+<script type="module" src="app.js"></script>
+</html>

@@ -1,6 +1,7 @@
 """Build designs and run their stress tests. Everything on disk lives under the workspace:
 
 designs/<design>/model.py      def model(width=40.0, ...): return part, or [part, ...]
+                               optional: view = (azimuth, elevation) in degrees
 designs/<design>/<test>.json   a StressTest (see spec.py)
 builds/<design>/               generated: scene.json, <part>.step, <test>.result.json
 """
@@ -12,6 +13,7 @@ import math
 import os
 import re
 import runpy
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -72,7 +74,8 @@ def build(design: str, params: dict | None = None) -> dict:
     source = design_dir(design) / "model.py"
     if not source.exists():
         raise ValueError(f"no design {design!r}: {source.relative_to(workspace())} does not exist")
-    model = runpy.run_path(str(source)).get("model")
+    script = runpy.run_path(str(source))
+    model = script.get("model")
     if not callable(model):
         raise ValueError("model.py must define model(...), with a default value for every parameter")
     values = {name: p.default for name, p in inspect.signature(model).parameters.items()}
@@ -118,7 +121,8 @@ def build(design: str, params: dict | None = None) -> dict:
             "triangles": _pack(triangles, "<u4"),
         })
     looks = {k: json.loads(v) for k, v in looks.items()}
-    _write_json(out / "scene.json", {"design": design, "params": values, "parts": scene, "looks": looks})
+    _write_json(out / "scene.json", {"design": design, "params": values, "parts": scene, "looks": looks,
+                                     "view": script.get("view")})
     return {"design": design, "params": values, "parts": summary}
 
 
@@ -158,7 +162,8 @@ def stress_test(design: str, test: str) -> dict:
         return solve(out / f"{spec.part}.step", spec, material.youngs_modulus, material.poisson,
                      out / "work" / f"{test}-{scale}", scale)
 
-    coarse, fine = run(1.5), run(1.0)
+    with ThreadPoolExecutor() as pool:
+        coarse, fine = pool.map(run, (1.5, 1.0))
     peak = float(fine["mises"].max())
     where = int(fine["mises"].argmax())
     moved = np.linalg.norm(fine["displacement"], axis=1)
@@ -205,7 +210,7 @@ def stress_test(design: str, test: str) -> dict:
         centre = (corners.mean(1) * area[:, None]).sum(0) / area.sum()
         # Arrows start from real surface points spread over the patch, not from a hole's empty middle.
         spots = [int(np.linalg.norm(corners.mean(1) - centre, axis=1).argmax())]
-        while len(spots) < min(5 if kind == "load" else 4, len(tris)):
+        while len(spots) < min(5 if kind == "load" else 3, len(tris)):
             gaps = np.linalg.norm(corners.mean(1)[:, None] - corners.mean(1)[spots], axis=2).min(1)
             spots.append(int(gaps.argmax()))
         markers.append({

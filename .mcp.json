@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "strutwright": {
+      "command": "uv",
+      "args": ["run", "--no-sync", "strutwright", "mcp"]
+    }
+  }
+}
