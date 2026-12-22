@@ -155,7 +155,7 @@ Not covered: yielding, buckling, vibration, fatigue, impact, heat, contact betwe
 
 | MCP tool | Command | What it does |
 |---|---|---|
-| `build_model` | `crashdummy build <design>` | Runs the design script; returns sizes, masses and faces |
+| `build_model` | `crashdummy build <design>` | Runs the design script; returns sizes, masses and faces (the MCP tool lists one part's faces, when asked) |
 | `run_stress_test` | `crashdummy test <design> <test>` | Solves a test and judges it against its limits |
 | `render` | `crashdummy view` | Opens the viewer; the MCP tool also returns a picture |
 | `export_step` | `crashdummy export <design>` | Lists the STEP files |

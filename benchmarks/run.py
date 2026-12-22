@@ -48,7 +48,7 @@ def command(arm: str, workspace: Path) -> list[str]:
     if arm == "cli":
         return options + ["--tools", "Bash", "--allowedTools", "Bash(crashdummy *)", "--append-system-prompt",
                           "Crashdummy is the shell command `crashdummy`. Run `crashdummy --help` first."]
-    start = ["-m", "crashdummy.cli", "mcp"] if arm == "mcp" else [str(HERE / "arms.py"), arm]
+    start = ["-m", "crashdummy.cli", "mcp"] if arm == "trimmed" else [str(HERE / "arms.py"), arm]
     server = {"command": sys.executable, "args": start, "env": {"CRASHDUMMY_DIR": str(workspace)}}
     return options + ["--tools", "", "--allowedTools", "mcp__crashdummy",
                       "--mcp-config", json.dumps({"mcpServers": {"crashdummy": server}})]

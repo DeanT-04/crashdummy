@@ -1,6 +1,6 @@
-"""Prototypes for the comparison in RESULTS.md. The shipped server is not changed by any of them.
+"""The arms of the comparison. Arm B was adopted and is now the shipped server, so arm A, the server as it was, is kept here.
 
-python arms.py trimmed        arm B: the shipped MCP tools, with a short build reply
+python arms.py mcp            arm A: the shipped MCP tools, with every part's faces in the build reply
 python arms.py code           arm C: one MCP tool that runs TypeScript against a typed API
 python arms.py build|test ... arm D: the plain command, with the same short build reply
 """
@@ -22,37 +22,26 @@ TIME_LIMIT = 900  # seconds for one TypeScript program, solves included
 LOG_LIMIT = 20_000  # characters handed back to the model
 
 
-def trim(summary: dict, faces: str | None) -> dict:
-    """The build reply that arms B, C and D share: faces for one part, and only when asked for."""
-    parts = [{k: v for k, v in p.items() if k != "faces" or p["label"] == faces} for p in summary["parts"]]
-    if faces and not any(p["label"] == faces for p in parts):
-        raise ToolError(f"no part {faces!r}; the design has {[p['label'] for p in parts]}")
-    return summary | {"parts": parts}
+# Arm A ------------------------------------------------------------------------------------------
+
+full = MCPServer("crashdummy", instructions=server.mcp.instructions)
 
 
-# Arm B ------------------------------------------------------------------------------------------
-
-trimmed = MCPServer("crashdummy", instructions=server.mcp.instructions)
-
-
-@trimmed.tool()
-async def build_model(design: str, script: str | None = None, params: dict[str, float | int | str | bool] | None = None,
-                      faces: str | None = None) -> dict:
-    """Build a design. Returns each part's size and mass. Building again removes the design's earlier
-    test results.
+@full.tool()
+async def build_model(design: str, script: str | None = None, params: dict[str, float | int | str | bool] | None = None) -> dict:
+    """Build a design. Returns each part's size, mass and largest faces, with a point on each face
+    to use as `at` in a stress test. Building again removes the design's earlier test results.
 
     design: short lower-case name, e.g. "wall_bracket".
     script: the build123d Python script. If it builds, it replaces designs/<design>/model.py.
         Leave it out to build the saved script.
     params: values that replace the script's defaults for this build only.
-    faces: a part's label, to also list its largest faces, with a point on each to use as `at` in a
-        stress test.
     """
-    return trim(await server.build_model(design, script, params), faces)
+    return await server._build(design, script, params)
 
 
 for shipped in (server.run_stress_test, server.render, server.export_step):
-    trimmed.tool()(shipped)
+    full.tool()(shipped)
 
 
 # Arm C ------------------------------------------------------------------------------------------
@@ -62,15 +51,11 @@ code = MCPServer("crashdummy", instructions=server.mcp.instructions.replace(
     "Use the execute tool. Order: build, stressTest, render, exportStep."))
 
 
-async def _build(design, script=None, params=None, faces=None):
-    return trim(await server.build_model(design, script, params), faces)
-
-
 async def _stress_test(design, test, spec=None):
     return await server.run_stress_test(design, test, spec and StressTest.model_validate(spec))
 
 
-JOBS = {"build": _build, "stressTest": _stress_test, "render": server.render, "exportStep": server.export_step}
+JOBS = {"build": server.build_model, "stressTest": _stress_test, "render": server.render, "exportStep": server.export_step}
 
 
 @code.tool()
@@ -179,7 +164,7 @@ Results are estimates: say "estimated pass", never "safe". Do not loosen a test'
     args = parser.parse_args()
     try:
         if args.command == "build":
-            result = trim(asyncio.run(server.build_model(args.design, None, args.params)), args.faces)
+            result = asyncio.run(server.build_model(args.design, None, args.params, args.faces))
         elif args.command == "test":
             result = asyncio.run(server.run_stress_test(args.design, args.test))
         else:
@@ -190,8 +175,8 @@ Results are estimates: say "estimated pass", never "safe". Do not loosen a test'
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] == ["trimmed"]:
-        trimmed.run()
+    if sys.argv[1:] == ["mcp"]:
+        full.run()
     elif sys.argv[1:] == ["code"]:
         code.run()
     else:
