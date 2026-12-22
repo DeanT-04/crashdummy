@@ -16,7 +16,7 @@
 > **Why "Crashdummy"?** A crash-test dummy takes the hit so that nobody else has to. Here the part on screen takes it, before you spend money, metal or filament on the real one.
 
 > [!NOTE]
-> **Status: 0.1.0 — early, but working.** Building, solving, STEP export, the viewer and all four MCP tools are tested on Windows 11, and a fresh Claude Code session has designed, tested and exported a bracket using only the tools. macOS, Linux and other MCP clients (Codex, Google Antigravity, local models) should work but have not been tried. Results are estimates: have a qualified person check anything that could hurt someone.
+> **Status: 0.1.0 — early, but working.** Building, solving, STEP export, the viewer and all five MCP tools are tested on Windows 11, and a fresh Claude Code session has designed, tested and exported a bracket using only the tools. The hands-on parts of the viewer are new: they were checked in Chromium browsers on the two example designs. macOS, Linux and other MCP clients (Codex, Google Antigravity, local models) should work but have not been tried. Results are estimates: have a qualified person check anything that could hurt someone.
 
 ## What it does
 
@@ -24,10 +24,15 @@
 - **Tests with limits set first** — a test file names the supports, loads, safety factor and largest allowed movement. If an assistant later loosens them, the result says so.
 - **Says when it is unsure** — every test is solved on two meshes, and you get a warning if the peak stress has not settled or sits beside a support.
 - **Shows it properly** — real material looks, soft shadows, a stress map with your limit marked, exaggerated bending, and the load and support positions.
+- **Lets you put your hands on it** — drag a size and the part is rebuilt and retested; measure, cut a section, pin a note for the assistant, or set two versions side by side.
 
 <p align="center">
   <img src="docs/assets/viewer-model.png" alt="A steel bracket under an oak shelf in the viewer" width="49%">
   <img src="docs/assets/viewer-stress.png" alt="The same bracket's stress map, bending, loads and results" width="49%">
+  <img src="docs/assets/viewer-sizes.png" alt="A slider for every size; a shorter rib has just failed its test" width="49%">
+  <img src="docs/assets/viewer-compare.png" alt="Two versions of the bracket side by side with mass, stress, safety factor and movement" width="49%">
+  <img src="docs/assets/viewer-section.png" alt="The bracket, shelf and wall cut through the middle, with a measurement" width="49%">
+  <img src="docs/assets/viewer-notes.png" alt="A note pinned to the bracket's rib" width="49%">
 </p>
 
 ## Features
@@ -58,7 +63,21 @@
     </td>
     <td width="33%" valign="top">
       <h3>Live sliders</h3>
-      Drag a size and watch the part and its safety factor change.<br><br><sub><b>Planned · P1</b></sub>
+      Let go of a size and the part is rebuilt and its saved tests rerun. Keep the sizes you like; the script is not changed.<br><br><sub><b>Available · about a minute for the example bracket</b></sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top">
+      <h3>Look inside</h3>
+      Measure between two points, cut a section along x, y or z, and pull an assembly apart. Millimetres or inches.<br><br><sub><b>Available</b></sub>
+    </td>
+    <td width="33%" valign="top">
+      <h3>Notes</h3>
+      Click a spot and write what you want changed. Your assistant can read it and mark it done.<br><br><sub><b>Available</b></sub>
+    </td>
+    <td width="33%" valign="top">
+      <h3>Compare versions</h3>
+      Keep a version, then see two side by side with one camera, their mass, peak stress, safety factor and movement.<br><br><sub><b>Available</b></sub>
     </td>
   </tr>
 </table>
@@ -107,6 +126,14 @@ uv run crashdummy view
 Then ask for something:
 
 > Design a steel bracket for a 200 mm shelf. It has to take 40 kg on the front edge with a safety factor of 2. Show me where it is weakest.
+
+## Hands on in the viewer
+
+- **Sizes.** Every number in `model(...)` gets a slider from half to double its default, and yes/no values get a switch. To choose a range yourself, add `ranges = {"width": (30, 80)}` to the script, or `(30, 80, 5)` to set the step too.
+- **Keep these sizes** saves them in `designs/<design>/user/sizes.json`. Later builds, from the assistant or the command line, start from them, and the reply says so. If a build overrides one, the reply says that too.
+- **A changed size does not move the test.** Loads and supports stay at the positions in the test file. If one no longer touches the part, the viewer says the test could not run. If it still does, the result carries a warning to check it.
+- **Versions** are kept in `builds/<design>/versions/`, which is not in git. Delete a folder there to remove one.
+- **Keyboard.** With the 3D view focused, arrows turn it, Shift and arrows move it, `+` and `-` zoom. While a tool is on, Enter picks the point under the cross and Esc stops.
 
 ## How it works
 
@@ -159,6 +186,7 @@ Not covered: yielding, buckling, vibration, fatigue, impact, heat, contact betwe
 | `run_stress_test` | `crashdummy test <design> <test>` | Solves a test and judges it against its limits |
 | `render` | `crashdummy view` | Opens the viewer; the MCP tool also returns a picture |
 | `export_step` | `crashdummy export <design>` | Lists the STEP files |
+| `user_notes` | | Reads the notes and sizes you left in the viewer, and marks a note done |
 
 Run the tests with `uv run pytest`.
 
@@ -168,25 +196,29 @@ Run the tests with `uv run pytest`.
 ```text
 designs/<design>/model.py      the part, as a Python script
 designs/<design>/<test>.json   a stress test: supports, loads, limits
+designs/<design>/user/         sizes and notes you kept in the viewer
 builds/                        generated files, not in git
 solver/                        installs CalculiX
 src/crashdummy/core.py         builds designs and judges tests
 src/crashdummy/solve.py        meshes with Netgen, solves with CalculiX
 src/crashdummy/server.py       MCP server
+src/crashdummy/user.py         kept sizes, notes and versions
+src/crashdummy/viewer.py       serves the viewer and runs its jobs
 src/crashdummy/viewer_files/   the 3D viewer
-tests/                         textbook cases and the whole pipeline
+tests/                         textbook cases, the whole pipeline, the viewer's server and its security
 ```
 
 </details>
 
 ## Security and privacy
 
-Design scripts are ordinary Python and run with your account's access, without a sandbox. The viewer is read-only and reachable only from your own computer. Details are in [SECURITY.md](docs/SECURITY.md).
+Design scripts are ordinary Python and run with your account's access, without a sandbox. The viewer can rebuild designs and save your sizes, notes and versions. It is reachable only from your own computer, and it refuses requests that come from other websites. Details are in [SECURITY.md](docs/SECURITY.md).
 
 ## Roadmap
 
-- [ ] Sliders in the viewer that rebuild and retest live
-- [ ] Measure, cut a section, and pull an assembly apart
+- [x] Sliders in the viewer that rebuild and retest
+- [x] Measure, cut a section, and pull an assembly apart
+- [x] Notes for the assistant, and two versions side by side
 - [ ] Open existing STEP and STL files and test them
 - [ ] 3D-print files with printability checks, laser outlines, parts and cut lists
 - [ ] Let the solver suggest a lighter or stronger version within your limits

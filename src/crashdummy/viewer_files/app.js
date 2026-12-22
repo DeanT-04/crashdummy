@@ -131,6 +131,7 @@ function layout() {
   refresh();
 }
 let placed = false;
+export const reframe = () => fit(!placed);
 // Inside the compare view, two pages share one camera (see compare.js).
 const embedded = parent !== window && hash().has('embed');
 let held = false;
@@ -479,7 +480,7 @@ async function open(placeCamera) {
     result = all.find(r => r.test === test) ?? null;
   } catch (error) { $('message').textContent = `Could not load this design (${error.message}).`; return; }
   current = { design: entry.design, test: result && test, stamp: entry.stamp };
-  $('design').replaceChildren(...designs.map(d => make('option', { value: d.design, textContent: words(d.design), selected: d === entry })));
+  $('design').replaceChildren(...designs.map(d => make('option', { value: d.design, textContent: words(d.design), selected: d.design === entry.design })));
   document.title = `${words(entry.design)}${test ? `: ${words(test)}` : ''} | Crashdummy`;
   // While a rebuilt part waits for its test, go on showing that part alone.
   testedPart = result?.spec.part ?? (q.get('test') && ['building', 'testing'].includes(entry.job?.phase) ? testedPart : null);
