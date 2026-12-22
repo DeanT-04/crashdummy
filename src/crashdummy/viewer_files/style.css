@@ -51,7 +51,7 @@ dd { text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywh
 #tags .fixed { background: var(--hold); }
 #tags .peak { background: #fff; color: var(--ink); box-shadow: 0 1px 4px #0005; }
 #message { position: fixed; inset: auto 0 45%; text-align: center; color: var(--soft); pointer-events: none; }
-@media (max-width: 1000px) {
+@media (max-width: 1200px) {
   #results { top: auto; bottom: 0; left: 0; right: 0; width: auto; max-height: 34vh; border-radius: 12px 12px 0 0; }
   #legend { bottom: calc(34vh + 8px); padding: 8px 12px; gap: 12px; }
   #legend label:last-child, #parts { display: none; }

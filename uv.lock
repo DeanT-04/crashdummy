@@ -285,6 +285,33 @@ wheels = [
 ]
 
 [[package]]
+name = "crashdummy"
+version = "0.1.0"
+source = { editable = "." }
+dependencies = [
+    { name = "build123d" },
+    { name = "mcp" },
+    { name = "netgen-mesher" },
+    { name = "numpy" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "pytest" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "build123d", specifier = ">=0.15,<0.16" },
+    { name = "mcp", specifier = ">=2.4,<3" },
+    { name = "netgen-mesher", specifier = ">=6.2.2608" },
+    { name = "numpy", specifier = ">=2" },
+]
+
+[package.metadata.requires-dev]
+dev = [{ name = "pytest", specifier = ">=9" }]
+
+[[package]]
 name = "cryptography"
 version = "51.0.1"
 source = { registry = "https://pypi.org/simple" }
@@ -1388,33 +1415,6 @@ sdist = { url = "https://files.pythonhosted.org/packages/91/87/250059077b15ef889
 wheels = [
     { url = "https://files.pythonhosted.org/packages/4f/c5/fe416a5a1e7666ad242bfe3fc875a3e0bc41636d0dbe55392ea6cabdda36/starlette-1.11.2-py3-none-any.whl", hash = "sha256:90b90d0111f9dee1411d613b4a57efb31e6cd8c3f506efddd5f7b15dd32e1aa1", size = 81601, upload-time = "2026-12-19T14:19:31.431Z" },
 ]
-
-[[package]]
-name = "strutwright"
-version = "0.1.0"
-source = { editable = "." }
-dependencies = [
-    { name = "build123d" },
-    { name = "mcp" },
-    { name = "netgen-mesher" },
-    { name = "numpy" },
-]
-
-[package.dev-dependencies]
-dev = [
-    { name = "pytest" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "build123d", specifier = ">=0.15,<0.16" },
-    { name = "mcp", specifier = ">=2.4,<3" },
-    { name = "netgen-mesher", specifier = ">=6.2.2608" },
-    { name = "numpy", specifier = ">=2" },
-]
-
-[package.metadata.requires-dev]
-dev = [{ name = "pytest", specifier = ">=9" }]
 
 [[package]]
 name = "svgelements"

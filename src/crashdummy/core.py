@@ -22,7 +22,7 @@ from .spec import Material, StressTest
 
 
 def workspace() -> Path:
-    return Path(os.environ.get("STRUTWRIGHT_DIR", ".")).resolve()
+    return Path(os.environ.get("CRASHDUMMY_DIR", ".")).resolve()
 
 
 def checked(name: str) -> str:
@@ -51,7 +51,7 @@ def _write_json(path: Path, data) -> None:
     temporary.replace(path)
 
 
-def _faces(part, limit: int = 40) -> list[dict]:
+def _faces(part, limit: int = 24) -> list[dict]:
     """The largest faces, each with a point on it that a stress test can use as `at`."""
     faces = []
     for face in sorted(part.faces(), key=lambda f: -f.area)[:limit]:
@@ -84,7 +84,14 @@ def build(design: str, params: dict | None = None) -> dict:
     if unknown := set(params or {}) - set(values):
         raise ValueError(f"unknown parameters {sorted(unknown)}; the design has {sorted(values)}")
     values |= params or {}
-    parts = model(**values)
+    try:
+        parts = model(**values)
+    except ValueError as error:
+        if "unknown material" in str(error):
+            from bd_materials import material_names
+
+            raise ValueError(f"{error}\nMaterials: {', '.join(material_names())}") from error
+        raise
     parts = list(parts) if isinstance(parts, (list, tuple)) else [parts]
 
     out = build_dir(design)
@@ -113,7 +120,8 @@ def build(design: str, params: dict | None = None) -> dict:
             "mass_g": round(part.volume * part.material.material.density * 1e-6, 1),
             "size_mm": [round(v, 2) for v in box.size],
         }
-        summary.append(info | {"solids": len(part.solids()), "faces": _faces(part)})
+        twin = next((p for p in summary if all(p[k] == info[k] for k in ("material", "mass_g", "size_mm"))), None)
+        summary.append(info | {"solids": len(part.solids())} | ({"like": twin["label"]} if twin else {"faces": _faces(part)}))
         scene.append(info | {
             "look": key,
             "points": _pack([tuple(p) for p in points], "<f4"),
@@ -168,6 +176,15 @@ def stress_test(design: str, test: str) -> dict:
     where = int(fine["mises"].argmax())
     moved = np.linalg.norm(fine["displacement"], axis=1)
     safety = material.strength / peak
+    change = 100 * (peak / float(coarse["mises"].max()) - 1)
+    gaps = {n: float(np.linalg.norm(fine["nodes"][nodes] - fine["nodes"][where], axis=1).min()) for n, nodes in fine["held"].items()}
+    nearest = min(gaps, key=gaps.get)
+    warnings = []
+    if abs(change) > 10:
+        warnings.append(f"The peak stress moved {change:+.0f}% from the coarser mesh, so it has not settled. "
+                        "Try a smaller mesh_size, and treat the peak as uncertain.")
+    if gaps[nearest] < fine["size"]:
+        warnings.append(f"The peak is beside the support {nearest!r}, where a rigid hold can raise stress artificially.")
     checks = {
         "safety_factor": bool(safety >= spec.safety_factor),
         "max_deflection": bool(moved.max() <= spec.max_deflection),
@@ -179,10 +196,12 @@ def stress_test(design: str, test: str) -> dict:
         "checks": checks,
         "peak_stress_mpa": round(peak, 2),
         "peak_at": fine["nodes"][where].round(2).tolist(),
-        "peak_on_support": next((n for n, nodes in fine["held"].items() if where in nodes), None),
+        "nearest_support_to_peak": {"name": nearest, "distance_mm": round(gaps[nearest], 2)},
         "safety_factor": round(safety, 3),
         "max_deflection_mm": round(float(moved.max()), 4),
-        "peak_change_from_coarser_mesh_pct": round(100 * (peak / float(coarse["mises"].max()) - 1), 1),
+        "peak_change_from_coarser_mesh_pct": round(change, 1),
+        "coarser_mesh": {"size_mm": round(coarse["size"], 2), "peak_stress_mpa": round(float(coarse["mises"].max()), 2)},
+        "warnings": warnings,
         "reactions_n": {k: v.round(2).tolist() for k, v in fine["reactions"].items()},
         "material": material.model_dump(),
         "mesh": {"size_mm": round(fine["size"], 2), "nodes": len(fine["nodes"]), "elements": len(fine["tets"])},

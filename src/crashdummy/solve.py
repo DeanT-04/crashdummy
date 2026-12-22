@@ -26,11 +26,11 @@ class SolveError(RuntimeError):
 def find_ccx() -> str:
     env = Path(__file__).parents[2] / "solver/.pixi/envs/default"
     local = [p for p in (env / "Library/bin/ccx.exe", env / "bin/ccx") if p.exists()]
-    found = os.environ.get("STRUTWRIGHT_CCX") or shutil.which("ccx") or (local and str(local[0]))
+    found = os.environ.get("CRASHDUMMY_CCX") or shutil.which("ccx") or (local and str(local[0]))
     if not found:
         raise SolveError(
             "CalculiX (ccx) not found. Run `pixi install --manifest-path solver`, "
-            "put ccx on PATH, or set STRUTWRIGHT_CCX."
+            "put ccx on PATH, or set CRASHDUMMY_CCX."
         )
     return found
 

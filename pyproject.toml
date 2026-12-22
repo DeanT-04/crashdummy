@@ -1,7 +1,11 @@
 [project]
-name = "strutwright"
+name = "crashdummy"
 version = "0.1.0"
 description = "Open-source CAD and stress testing that AI clients drive over MCP"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE", "src/crashdummy/viewer_files/three/LICENSE"]
+authors = [{ name = "DeanT-04" }]
 requires-python = ">=3.12,<3.15"
 dependencies = [
     "build123d>=0.15,<0.16",
@@ -11,10 +15,13 @@ dependencies = [
 ]
 
 [project.scripts]
-strutwright = "strutwright.cli:main"
+crashdummy = "crashdummy.cli:main"
 
 [dependency-groups]
 dev = ["pytest>=9"]
+
+[project.urls]
+Repository = "https://github.com/DeanT-04/crashdummy"
 
 [build-system]
 requires = ["hatchling"]

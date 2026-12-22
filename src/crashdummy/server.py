@@ -1,8 +1,9 @@
-"""MCP server on stdio. Each job runs as a separate `strutwright` process, so nothing a design
+"""MCP server on stdio. Each job runs as a separate `crashdummy` process, so nothing a design
 script, Netgen or CalculiX prints can reach stdout, which belongs to the protocol."""
 
 import asyncio
 import json
+import os
 import subprocess
 import sys
 import threading
@@ -13,7 +14,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from . import core, viewer
 from .spec import StressTest
 
-mcp = MCPServer("strutwright", instructions="""\
+mcp = MCPServer("crashdummy", instructions="""\
 Design parts in build123d, stress test them with CalculiX and show them in 3D. Units: mm, N, MPa.
 Order: build_model, run_stress_test, render, export_step.
 
@@ -37,19 +38,20 @@ Before the first solve, tell the user the load, supports, safety factor and defl
 not loosen them to get a pass. Hold a part as it is really held: for a screw, fix the ring under its
 head (at = a point on that ring, center = hole centre, radius = head radius), not a whole face.
 Round inside corners, because stress at a sharp one rises without end as the mesh gets finer.
-Compare the result with a hand calculation. Results are estimates that a qualified person should
+Compare the result with a hand calculation. Pass on any warnings in
+the result. Results are estimates that a qualified person should
 check: say "estimated pass", never "safe".""")
 
 
 async def _job(*arguments: str):
     """Run one CLI command and return its JSON result."""
     done = await asyncio.to_thread(
-        subprocess.run, [sys.executable, "-m", "strutwright.cli", *arguments],
+        subprocess.run, [sys.executable, "-m", "crashdummy.cli", *arguments],
         cwd=core.workspace(), stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8",
         errors="replace",
     )
     if done.returncode:
-        raise ToolError(done.stderr.strip()[-2500:] or f"stopped with exit code {done.returncode}")
+        raise ToolError(done.stderr.rpartition("error: ")[2].strip() or f"stopped with exit code {done.returncode}")
     return json.loads(done.stdout.strip().splitlines()[-1])
 
 
@@ -59,15 +61,24 @@ async def build_model(design: str, script: str | None = None, params: dict[str, 
     to use as `at` in a stress test. Building again removes the design's earlier test results.
 
     design: short lower-case name, e.g. "wall_bracket".
-    script: the build123d Python script. It is saved as designs/<design>/model.py, replacing any there.
+    script: the build123d Python script. If it builds, it replaces designs/<design>/model.py.
         Leave it out to build the saved script.
     params: values that replace the script's defaults for this build only.
     """
-    if script is not None:
-        folder = core.design_dir(design)
-        folder.mkdir(parents=True, exist_ok=True)
-        (folder / "model.py").write_text(script, "utf-8")
-    return await _job("build", design, "--params", json.dumps(params or {}))
+    arguments = ("build", design, "--params", json.dumps(params or {}))
+    if script is None:
+        return await _job(*arguments)
+    file = core.design_dir(design) / "model.py"
+    file.parent.mkdir(parents=True, exist_ok=True)
+    before = (file.read_bytes(), file.stat().st_mtime) if file.exists() else None
+    file.write_text(script, "utf-8")
+    try:
+        return await _job(*arguments)
+    except ToolError:
+        if before:  # a script that fails must not cost the user the one that worked
+            file.write_bytes(before[0])
+            os.utime(file, (before[1], before[1]))
+        raise
 
 
 @mcp.tool()

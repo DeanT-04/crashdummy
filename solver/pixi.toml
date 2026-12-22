@@ -1,7 +1,7 @@
 # CalculiX (GPL-2.0-or-later) is run as a separate program, never linked.
 # Install with:  pixi install --manifest-path solver
 [workspace]
-name = "strutwright-solver"
+name = "crashdummy-solver"
 channels = ["conda-forge"]
 platforms = ["win-64", "linux-64", "osx-arm64", "osx-64"]
 

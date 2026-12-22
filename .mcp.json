@@ -1,8 +1,8 @@
 {
   "mcpServers": {
-    "strutwright": {
+    "crashdummy": {
       "command": "uv",
-      "args": ["run", "--no-sync", "strutwright", "mcp"]
+      "args": ["run", "--no-sync", "crashdummy", "mcp"]
     }
   }
 }

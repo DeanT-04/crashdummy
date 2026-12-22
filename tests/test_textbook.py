@@ -4,8 +4,8 @@ import build123d as bd
 import numpy as np
 import pytest
 
-from strutwright.solve import solve
-from strutwright.spec import StressTest
+from crashdummy.solve import solve
+from crashdummy.spec import StressTest
 
 E, NU = 200_000.0, 0.3
 

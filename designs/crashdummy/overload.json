@@ -1,0 +1,15 @@
+{
+  "part": "beam",
+  "fixed": [
+    {"name": "left_hand", "at": [350, 0, 790], "radius": 33},
+    {"name": "right_hand", "at": [-350, 0, 790], "radius": 33, "hold": "yz"}
+  ],
+  "loads": [
+    {"name": "left_end", "at": [715, 0, 860], "radius": 33, "force": [0, 0, -12000]},
+    {"name": "right_end", "at": [-715, 0, 860], "radius": 33, "force": [0, 0, -12000]}
+  ],
+  "mesh_size": 9,
+  "safety_factor": 1.5,
+  "max_deflection": 5,
+  "notes": "About 1.2 tonnes on each end of the beam, on purpose. He was told not to."
+}

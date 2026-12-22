@@ -306,6 +306,7 @@ function panels(entry) {
     else swatch.style.background = `#${new THREE.Color().setRGB(...(look.values.color ?? [0.8, 0.8, 0.8])).getHexString()}`;
     const b = make('button', { title: words(part.material), onclick: () => { group.visible = !group.visible; b.setAttribute('aria-pressed', group.visible); refresh(); } },
       swatch, words(part.label), make('small', { textContent: part.mass_g >= 1000 ? `${(part.mass_g / 1000).toFixed(2)} kg` : `${part.mass_g.toFixed(0)} g` }));
+    b.setAttribute('aria-label', words(part.label));
     b.setAttribute('aria-pressed', group.visible);
     return b;
   }));
@@ -331,7 +332,7 @@ function panels(entry) {
     check(r.checks.safety_factor, `${r.safety_factor.toFixed(2)} safety factor`, `at least ${s.safety_factor} needed, so ${allowed.toFixed(0)} MPa allowed`, r.peak_stress_mpa / allowed),
     check(r.checks.max_deflection, `${r.max_deflection_mm.toFixed(2)} mm movement`, `at most ${s.max_deflection} mm allowed`, r.max_deflection_mm / s.max_deflection),
     make('dl', {}, ...facts.flatMap(([k, v]) => [make('dt', { textContent: k }), make('dd', { textContent: v })])),
-    ...(Math.abs(r.peak_change_from_coarser_mesh_pct) > 10 ? [make('p', { textContent: 'The peak still moves with mesh size, so treat it as uncertain.' })] : []),
+    ...r.warnings.map(w => make('p', { textContent: w })),
     make('p', { textContent: r.note }));
 }
 
@@ -355,7 +356,7 @@ function fit(placeCamera) {
     const q = hash(), view = model.view ?? [35, 20], az = (+(q.get('az') ?? view[0])) * Math.PI / 180, el = (+(q.get('el') ?? view[1])) * Math.PI / 180;
     const out = V(Math.sin(az) * Math.cos(el), Math.cos(az) * Math.cos(el), Math.sin(el)), right = V().crossVectors(camera.up, out).normalize(), top = V().crossVectors(out, right);
     // Close enough that every corner of the box just fits between the panels.
-    const tall = Math.tan(camera.fov * Math.PI / 360) * 0.8, wide = Math.tan(camera.fov * Math.PI / 360) * camera.aspect * (innerWidth > 1000 ? 0.66 : 0.9);
+    const tall = Math.tan(camera.fov * Math.PI / 360) * 0.8, wide = Math.tan(camera.fov * Math.PI / 360) * camera.aspect * (innerWidth > 1200 ? 0.54 : 0.9);
     let distance = 0;
     for (let i = 0; i < 8; i++) {
       const corner = V(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).sub(stageCentre);
@@ -386,7 +387,7 @@ async function open(placeCamera) {
   } catch (error) { $('message').textContent = `Could not load this design (${error.message}).`; return; }
   current = { design: entry.design, test, stamp: entry.stamp };
   $('design').replaceChildren(...designs.map(d => make('option', { value: d.design, textContent: words(d.design), selected: d === entry })));
-  document.title = `${words(entry.design)}${test ? `: ${words(test)}` : ''} | Strutwright`;
+  document.title = `${words(entry.design)}${test ? `: ${words(test)}` : ''} | Crashdummy`;
   empty();
   partMeshes();
   if (result) { stressMesh(); bend(); }

@@ -1,0 +1,80 @@
+{
+  "part": "bracket",
+  "fixed": [
+    {
+      "name": "top_left",
+      "at": [
+        -16.0,
+        4.0,
+        -15.3
+      ],
+      "radius": 6.0,
+      "center": [
+        -16.0,
+        4.0,
+        -20.0
+      ]
+    },
+    {
+      "name": "top_right",
+      "at": [
+        16.0,
+        4.0,
+        -15.3
+      ],
+      "radius": 6.0,
+      "center": [
+        16.0,
+        4.0,
+        -20.0
+      ]
+    },
+    {
+      "name": "bottom_left",
+      "at": [
+        -16.0,
+        4.0,
+        -95.3
+      ],
+      "radius": 6.0,
+      "center": [
+        -16.0,
+        4.0,
+        -100.0
+      ]
+    },
+    {
+      "name": "bottom_right",
+      "at": [
+        16.0,
+        4.0,
+        -95.3
+      ],
+      "radius": 6.0,
+      "center": [
+        16.0,
+        4.0,
+        -100.0
+      ]
+    }
+  ],
+  "loads": [
+    {
+      "name": "shelf_patch",
+      "at": [
+        0.0,
+        180.0,
+        0.0
+      ],
+      "radius": 12.0,
+      "force": [
+        0.0,
+        0.0,
+        -400.0
+      ]
+    }
+  ],
+  "safety_factor": 2.0,
+  "max_deflection": 1.0,
+  "notes": "400 N down on a 12 mm radius patch 180 mm from the wall. Held only on the rings under the four wall screw heads; wall contact ignored."
+}

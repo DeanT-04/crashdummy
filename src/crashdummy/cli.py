@@ -1,4 +1,4 @@
-"""Command line: strutwright build|test|export|view|mcp"""
+"""Command line: crashdummy build|test|export|view|mcp"""
 
 import argparse
 import json
@@ -6,7 +6,7 @@ import sys
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(prog="strutwright", description=__doc__)
+    parser = argparse.ArgumentParser(prog="crashdummy", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     build = commands.add_parser("build", help="run a design script")
     build.add_argument("design")
@@ -25,7 +25,7 @@ def main() -> None:
         from .viewer import serve
 
         server = serve(args.port)
-        print(f"Strutwright viewer: http://127.0.0.1:{server.server_port}/", flush=True)
+        print(f"Crashdummy viewer: http://127.0.0.1:{server.server_port}/", flush=True)
         try:
             server.serve_forever()
         except KeyboardInterrupt:
@@ -46,11 +46,12 @@ def main() -> None:
             result = core.stress_test(args.design, args.test)
         else:
             result = core.export_step(args.design)
-    except Exception as error:  # one clear line for people and AI clients; the traceback goes above it
+    except Exception as error:
         import traceback
 
-        traceback.print_exc()
-        sys.exit(f"error: {error}")
+        lines = [f.lineno for f in traceback.extract_tb(error.__traceback__) if f.filename.endswith("model.py")]
+        where = f" (model.py line {lines[-1]})" if lines else ""
+        sys.exit(f"error: {type(error).__name__}: {error}{where}")
     # Last line of stdout is the result; build scripts and solvers may print before it.
     print("\n" + json.dumps(result))
 

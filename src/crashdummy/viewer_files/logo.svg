@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Crashdummy">
+  <defs>
+    <linearGradient id="heat" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#cf2e24"/><stop offset=".24" stop-color="#f08a2c"/>
+      <stop offset=".42" stop-color="#f4d03f"/><stop offset=".6" stop-color="#a5cf5a"/>
+      <stop offset=".76" stop-color="#3fb39d"/><stop offset="1" stop-color="#27408b"/>
+    </linearGradient>
+    <clipPath id="right"><path d="M128 0h128v256H128z"/></clipPath>
+  </defs>
+  <g fill="#17191d"><rect x="24" y="96" width="34" height="68" rx="14"/><rect x="198" y="96" width="34" height="68" rx="14"/></g>
+  <path id="head" d="M128 14c52 0 84 38 84 92 0 36-12 58-22 84-9 26-28 52-62 52s-53-26-62-52c-10-26-22-48-22-84 0-54 32-92 84-92z" fill="#f7b90a"/>
+  <path d="M128 14c52 0 84 38 84 92 0 36-12 58-22 84-9 26-28 52-62 52s-53-26-62-52c-10-26-22-48-22-84 0-54 32-92 84-92z" fill="url(#heat)" clip-path="url(#right)"/>
+  <g transform="translate(128 58)"><circle r="26" fill="#f4f1ea"/><path d="M0 0V-26A26 26 0 0 1 26 0zM0 0V26A26 26 0 0 1-26 0z" fill="#17191d"/><circle r="26" fill="none" stroke="#17191d" stroke-width="5"/></g>
+  <g fill="#17191d"><circle cx="92" cy="122" r="16"/><circle cx="164" cy="122" r="16"/><rect x="98" y="190" width="60" height="11" rx="5.5"/></g>
+</svg>

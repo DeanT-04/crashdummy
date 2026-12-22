@@ -79,7 +79,7 @@ def _browser() -> str | None:
     places = [Path(r, p) for r in roots if r for p in ("Microsoft/Edge/Application/msedge.exe", "Google/Chrome/Application/chrome.exe")]
     places += [Path("/Applications", p) for p in ("Google Chrome.app/Contents/MacOS/Google Chrome", "Microsoft Edge.app/Contents/MacOS/Microsoft Edge")]
     return (
-        os.environ.get("STRUTWRIGHT_BROWSER")
+        os.environ.get("CRASHDUMMY_BROWSER")
         or next(filter(None, map(shutil.which, names)), None)
         or next((str(p) for p in places if p.exists()), None)
     )

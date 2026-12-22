@@ -9,8 +9,8 @@ from pathlib import Path
 import pytest
 from mcp import ClientSession, StdioServerParameters, stdio_client
 
-from strutwright import core, viewer
-from strutwright.solve import SolveError
+from crashdummy import core, viewer
+from crashdummy.solve import SolveError
 
 SCRIPT = """
 from build123d import *
@@ -33,7 +33,7 @@ SPEC = {
 
 @pytest.fixture
 def workspace(tmp_path, monkeypatch):
-    monkeypatch.setenv("STRUTWRIGHT_DIR", str(tmp_path))
+    monkeypatch.setenv("CRASHDUMMY_DIR", str(tmp_path))
     folder = tmp_path / "designs/plate"
     folder.mkdir(parents=True)
     (folder / "model.py").write_text(SCRIPT)
@@ -103,7 +103,7 @@ def test_viewer_serves_only_its_own_files(workspace):
     threading.Thread(target=server.serve_forever, daemon=True).start()
     base = f"http://127.0.0.1:{server.server_port}"
     assert json.load(urllib.request.urlopen(base + "/api/designs"))[0]["design"] == "plate"
-    assert b"Strutwright" in urllib.request.urlopen(base + "/").read()
+    assert b"Crashdummy" in urllib.request.urlopen(base + "/").read()
     assert urllib.request.urlopen(base + "/builds/plate/scene.json").status == 200
     for path in ("/builds/../designs/plate/model.py", "/../viewer.py", "/builds/plate"):
         connection = http.client.HTTPConnection("127.0.0.1", server.server_port)
@@ -116,7 +116,7 @@ def test_mcp_client_does_the_whole_job(tmp_path):
     import asyncio
 
     server = StdioServerParameters(
-        command=sys.executable, args=["-m", "strutwright.cli", "mcp"], env={"STRUTWRIGHT_DIR": str(tmp_path)}
+        command=sys.executable, args=["-m", "crashdummy.cli", "mcp"], env={"CRASHDUMMY_DIR": str(tmp_path)}
     )
 
     async def talk():
@@ -141,6 +141,10 @@ def test_mcp_client_does_the_whole_job(tmp_path):
             if len(shown.content) > 1:  # a Chromium browser is installed
                 assert shown.content[1].mime_type == "image/png" and len(shown.content[1].data) > 20_000
             broken = await call("build_model", design="plate", script="def model():\n    return Box(1, 1, 1)")
-            assert broken.is_error and "NameError" in broken.content[0].text
+            assert broken.is_error and "NameError" in broken.content[0].text and "line 2" in broken.content[0].text
+            assert "Traceback" not in broken.content[0].text
+            assert not (await call("build_model", design="plate")).is_error  # the working script is still there
+            unknown = await call("build_model", design="plate", script=SCRIPT.replace("oak", "unobtainium"))
+            assert "mildsteel_ga36_hot_rolled" in unknown.content[0].text
 
     asyncio.run(asyncio.wait_for(talk(), 280))
