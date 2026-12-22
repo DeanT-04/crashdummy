@@ -4,7 +4,7 @@ import { LineMaterial } from './three/addons/lines/LineMaterial.js';
 import { LineSegments2 } from './three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from './three/addons/lines/LineSegmentsGeometry.js';
 import { $, make, words } from './dom.js';
-import { camera, controls, drawnBox, freeCentre, lineMaterial, model, redraw, refresh, reframe, result, scene, stageCentre, stageRadius, stress, tag, untag, world } from './app.js';
+import { camera, drawnBox, freeCentre, lineMaterial, model, redraw, refresh, reframe, result, scene, stageCentre, stageRadius, stress, tag, untag, world } from './app.js';
 
 // ---------- units ----------
 const MM = { mm: 1, in: 25.4 };

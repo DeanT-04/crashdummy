@@ -44,7 +44,6 @@ input:invalid { border-color: var(--fail); }
 #dock input[type=range] { width: 100%; }
 #dock select { border: 1px solid #1d232938; margin-top: 6px; background: #fff; font-weight: 400; }
 .size label > span { white-space: nowrap; }
-.tool { white-space: nowrap; }
 textarea { width: 100%; margin-top: 6px; padding: 7px 9px; font: inherit; color: inherit; border: 1px solid #1d232938; border-radius: 6px; resize: vertical; }
 #note-form { margin-bottom: 8px; padding-bottom: 4px; border-bottom: 1px solid var(--line); font-size: 13px; }
 #notes ol { list-style: none; padding: 0; }

@@ -23,7 +23,7 @@ export const scene = new THREE.Scene();
 scene.up.set(0, 0, 1);
 export const camera = new THREE.PerspectiveCamera(28, 1, 1, 10000);
 camera.up.set(0, 0, 1);
-export const controls = new OrbitControls(camera, renderer.domElement);
+const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.dampingFactor = 0.12;
 
@@ -419,7 +419,7 @@ export function drawnBox() {
 }
 
 /** Set the light, ground and shadow size to fit what is shown, and optionally the camera. */
-export function fit(placeCamera) {
+function fit(placeCamera) {
   const box = drawnBox();
   if (box.isEmpty()) return;
   box.getCenter(stageCentre);
@@ -546,7 +546,7 @@ async function watch() {
 }
 
 // ---------- tool panels ----------
-export function openDock(section) {
+function openDock(section) {
   for (const s of $('dock').querySelectorAll('section')) s.hidden = s !== section;
   for (const b of $('docks').children) b.setAttribute('aria-expanded', b.section === section);
   layout();
