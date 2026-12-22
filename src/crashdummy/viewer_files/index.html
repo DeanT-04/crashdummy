@@ -38,6 +38,17 @@
     <h2><label for="unit">Show lengths in</label></h2>
     <select id="unit"><option value="mm">Millimetres</option><option value="in">Inches</option></select>
   </section>
+  <section id="notes" data-title="Notes" hidden>
+    <div class="row"><button id="note" class="tool">Pick a spot</button></div>
+    <p id="note-help"></p>
+    <form id="note-form" hidden>
+      <label for="note-text" id="note-spot"></label>
+      <textarea id="note-text" rows="4" maxlength="2000" required></textarea>
+      <div class="row"><button class="solid">Save note</button><button type="button" id="note-cancel">Cancel</button></div>
+    </form>
+    <ol id="note-list"></ol>
+    <details id="note-old" hidden><summary></summary><ol></ol></details>
+  </section>
 </aside>
 <aside id="results" aria-label="Test result" hidden></aside>
 <footer id="legend" hidden>

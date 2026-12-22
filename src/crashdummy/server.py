@@ -12,7 +12,7 @@ import threading
 from mcp.server.mcpserver import Image, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
-from . import core, viewer
+from . import core, user, viewer
 from .spec import StressTest
 
 mcp = MCPServer("crashdummy", instructions="""\
@@ -122,6 +122,21 @@ async def render(design: str, test: str | None = None, azimuth: float | None = N
 async def export_step(design: str) -> list[str]:
     """Return the paths of the design's STEP files, one per part, for use in other CAD programs."""
     return await _job("export", design)
+
+
+@mcp.tool()
+async def user_notes(design: str, done: int | None = None) -> dict:
+    """What the user left for you in the viewer: open notes, each pinned to a part and a point on it,
+    and the sizes they chose to keep. Read this before you change a design.
+
+    done: the id of a note you have dealt with. It is marked done before the rest are returned.
+    """
+    try:
+        if done is not None:
+            user.finish_note(design, done)
+        return {"open_notes": user.notes(design, only_open=True), "sizes_the_user_kept": core.kept_sizes(design)}
+    except ValueError as error:
+        raise ToolError(str(error)) from error
 
 
 _server = None

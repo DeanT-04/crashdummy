@@ -6,6 +6,7 @@ import { LineSegmentsGeometry } from './three/addons/lines/LineSegmentsGeometry.
 import { LineMaterial } from './three/addons/lines/LineMaterial.js';
 import { $, load, make, words } from './dom.js';
 import * as look from './look.js';
+import * as notes from './notes.js';
 import * as sizes from './sizes.js';
 
 const unpack = (text, Type) => new Type(Uint8Array.from(atob(text), c => c.charCodeAt(0)).buffer);
@@ -234,8 +235,7 @@ const hash = () => new URLSearchParams(location.hash.slice(1));
 function empty() {
   world.traverse(o => { o.geometry?.dispose(); if (o.material !== lineMaterial) { for (const v of Object.values(o.material ?? {})) if (v?.isTexture) v.dispose(); o.material?.dispose?.(); } });
   world.clear();
-  tags.forEach(t => t.element.remove());
-  tags = [];
+  [...tags].forEach(untag);
   stress = null;
 }
 
@@ -466,6 +466,7 @@ async function open(placeCamera) {
   measureFree();
   fit(placeCamera);
   look.bent();
+  notes.show();
 }
 function go(change) {
   const q = new URLSearchParams({ design: current.design, ...(current.test ? { test: current.test } : {}) });
@@ -482,6 +483,7 @@ export async function take(list) {
   if (!current.design || entry()?.stamp !== current.stamp) await open(!current.design);
   if (!model) return;
   sizes.show();
+  notes.show();
   progress();
 }
 /** Write the panels again, e.g. in another unit. */
@@ -516,7 +518,7 @@ async function watch() {
 }
 
 // ---------- tool panels ----------
-function openDock(section) {
+export function openDock(section) {
   for (const s of $('dock').querySelectorAll('section')) s.hidden = s !== section;
   for (const b of $('docks').children) b.setAttribute('aria-expanded', b.section === section);
   layout();

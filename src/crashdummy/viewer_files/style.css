@@ -14,7 +14,7 @@ select { font: 600 14px/1 inherit; font-family: inherit; color: inherit; border:
 nav { display: flex; gap: 2px; padding-left: 5px; border-left: 1px solid var(--line); }
 button { font: inherit; color: inherit; background: none; border: 0; border-radius: 6px; padding: 6px 11px; cursor: pointer; white-space: nowrap; }
 button:disabled { opacity: .4; cursor: default; }
-button:hover:enabled { background: #1d232910; }
+button:hover:where(:enabled) { background: #1d232910; }
 nav button[aria-current=true] { background: var(--ink); color: #fff; }
 :focus-visible { outline: 2px solid var(--hold); outline-offset: 1px; }
 .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; background: var(--fail); }
@@ -44,6 +44,15 @@ input:invalid { border-color: var(--fail); }
 #dock input[type=range] { width: 100%; }
 #dock select { border: 1px solid #1d232938; margin-top: 6px; background: #fff; font-weight: 400; }
 .size label > span { white-space: nowrap; }
+.tool { white-space: nowrap; }
+textarea { width: 100%; margin-top: 6px; padding: 7px 9px; font: inherit; color: inherit; border: 1px solid #1d232938; border-radius: 6px; resize: vertical; }
+#note-form { margin-bottom: 8px; padding-bottom: 4px; border-bottom: 1px solid var(--line); font-size: 13px; }
+#notes ol { list-style: none; padding: 0; }
+#notes li { padding: 9px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; white-space: pre-wrap; }
+#notes li b { margin-right: 6px; }
+#notes li small { display: block; color: var(--soft); font-size: 12.5px; }
+#notes li button { margin: 2px 0 0 -11px; font-size: 13px; font-weight: 600; }
+summary { cursor: pointer; color: var(--soft); font-size: 13px; padding: 8px 0; }
 .picking #view { cursor: crosshair; }
 #cross { display: none; position: fixed; width: 22px; height: 22px; margin: -11px; background: linear-gradient(#1565c0, #1565c0) center/100% 2px no-repeat, linear-gradient(#1565c0, #1565c0) center/2px 100% no-repeat; pointer-events: none; }
 .picking #view:focus-visible ~ #cross { display: block; }
@@ -86,6 +95,7 @@ dd { text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywh
 #tags span { position: fixed; left: 0; top: 0; padding: 2px 8px; border-radius: 5px; font-size: 12px; font-weight: 600; color: #fff; background: var(--load); white-space: nowrap; pointer-events: none; }
 #tags .point { background: #1565c0; padding: 0 5px; }
 #tags .span { background: #fff; color: #1565c0; box-shadow: 0 1px 4px #0005; font-size: 13px; }
+#tags .note { background: var(--ink); border-radius: 9px 9px 9px 0; }
 #tags .fixed { background: var(--hold); }
 #tags .peak { background: #fff; color: var(--ink); box-shadow: 0 1px 4px #0005; }
 #message { position: fixed; inset: auto 0 45%; text-align: center; color: var(--soft); pointer-events: none; }

@@ -109,6 +109,7 @@ def designs() -> list[dict]:
             "tests": [t.name.removesuffix(".result.json") for t in tests],
             "stamp": max(f.stat().st_mtime for f in [scene, *tests]),
             "kept": kept_sizes(scene.parent.name),
+            "notes": user.notes(scene.parent.name),
         })
     return sorted(found, key=lambda d: -d["stamp"])
 
@@ -153,7 +154,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._refuse(403, "missing or wrong token; reload the page")
         if self.headers.get_content_type() != "application/json":
             return self._refuse(415, "JSON only")
-        action = {"/api/build": self._build, "/api/keep": self._keep}.get(self.path)
+        action = {"/api/build": self._build, "/api/keep": self._keep, "/api/note": self._note,
+                  "/api/note/done": self._note_done}.get(self.path)
         if not action:
             return self._refuse(404, "not found")
         try:
@@ -178,6 +180,14 @@ class Handler(BaseHTTPRequestHandler):
     def _keep(self, design: str, data: dict):
         self._not_while_busy(design)
         user.keep_sizes(design, str(data.get("build")))
+        return self._designs()
+
+    def _note(self, design: str, data: dict):
+        user.add_note(design, str(data.get("build")), data.get("part"), data.get("at"), data.get("text"))
+        return self._designs()
+
+    def _note_done(self, design: str, data: dict):
+        user.finish_note(design, data.get("id"), data.get("done"))
         return self._designs()
 
     def _not_while_busy(self, design: str):

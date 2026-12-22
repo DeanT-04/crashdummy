@@ -21,7 +21,7 @@ def page(tmp_path_factory):
             yield page
 
 
-ACTIONS = ["/api/build", "/api/keep"]
+ACTIONS = ["/api/build", "/api/keep", "/api/note", "/api/note/done"]
 
 
 @pytest.mark.parametrize("path", ACTIONS)
@@ -44,7 +44,8 @@ ACTIONS = ["/api/build", "/api/keep"]
 def test_forged_requests_change_nothing(page, path, headers, status):
     before = files(core.workspace())
     build = page.scene()["build"]
-    body = {"design": "plate", "build": build, "sizes": {"length": 90}}
+    body = {"design": "plate", "build": build, "sizes": {"length": 90},
+            "part": "plate", "at": [0, 0, 0], "text": "hello", "id": 1, "done": True}
     assert page.ask("POST", path, body, **headers)[0] == status
     assert page.job() is None
     assert files(core.workspace()) == before
@@ -83,3 +84,13 @@ def test_bad_bodies_and_names_are_refused(page):
     for design in ("../plate", "nope", "C:\\x"):
         assert page.post("/api/build", design=design, sizes={})[0] == 400
     assert page.post("/api/nope")[0] == 404
+
+
+@pytest.mark.parametrize("change", [
+    {"part": "../x"}, {"part": None}, {"at": [0, 0]}, {"at": ["0", 0, 0]}, {"at": [0, 0, float("nan")]}, {"at": None},
+    {"text": ""}, {"text": "  "}, {"text": 5}, {"text": "x" * 2001}, {"build": "an older one"},
+])
+def test_bad_notes_are_refused(page, change):
+    note = {"build": page.scene()["build"], "part": "plate", "at": [0, 0, 0], "text": "hello"}
+    assert page.post("/api/note", **note | change)[0] == 400
+    assert not (core.design_dir("plate") / "user").exists()

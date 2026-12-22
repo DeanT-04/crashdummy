@@ -1,12 +1,14 @@
 """The hands-on viewer: what it writes and which job wins."""
 
+import asyncio
 import time
 
 import pytest
+from mcp.server.mcpserver.exceptions import ToolError
 from page import files, serving
 from test_pipeline import SCRIPT, workspace  # noqa: F401  (a fixture)
 
-from crashdummy import core
+from crashdummy import core, server
 
 
 @pytest.fixture
@@ -92,3 +94,21 @@ def test_slider_ranges():
         assert spec["min"] <= value <= spec["max"] and steps == pytest.approx(round(steps), abs=1e-6), name
     with pytest.raises(ValueError, match="not numeric"):
         core._sliders(model, {"text": (1, 2)})
+
+
+def test_notes_go_to_the_assistant_and_back(page, workspace):  # noqa: F811
+    note = {"build": page.scene()["build"], "part": "plate", "at": [1, 2.5, 0]}
+    page.post("/api/note", **note, text="<img src=x onerror=alert(1)> make this thicker")
+    status, answer = page.post("/api/note", **note, text="Größer 大きく")
+    assert status == 200 and [n["id"] for n in answer[0]["notes"]] == [1, 2]
+    assert core.build("plate")["open_notes_from_the_user"] == 2
+
+    seen = asyncio.run(server.user_notes("plate"))
+    first, second = seen["open_notes"]
+    assert first["text"].startswith("<img") and second["text"] == "Größer 大きく"  # kept exactly as typed
+    assert first["part"] == "plate" and first["at"] == [1, 2.5, 0] and first["sizes"] == {"length": 80.0, "hole": 6.0}
+    assert [n["id"] for n in asyncio.run(server.user_notes("plate", done=1))["open_notes"]] == [2]
+    with pytest.raises(ToolError, match="no note 9"):
+        asyncio.run(server.user_notes("plate", done=9))
+    assert page.post("/api/note/done", id=1, done=False)[1][0]["notes"][0]["done"] is False
+    assert page.post("/api/note/done", id=True, done=True)[0] == 400

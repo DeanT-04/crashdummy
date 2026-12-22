@@ -147,6 +147,8 @@ def build(design: str, params: dict | None = None, use_kept: bool = True) -> dic
     A build that fails leaves the previous one untouched."""
     import build123d as bd
 
+    from .user import notes
+
     source = design_dir(design) / "model.py"
     if not source.exists():
         raise ValueError(f"no design {design!r}: {source.relative_to(workspace())} does not exist")
@@ -219,6 +221,7 @@ def build(design: str, params: dict | None = None, use_kept: bool = True) -> dic
                                      "sliders": sliders, "parts": scene, "looks": looks, "view": script.get("view")})
     return ({"design": design, "params": values, "parts": summary}
             | ({"sizes_the_user_kept": kept} if kept else {})
+            | ({"open_notes_from_the_user": count} if (count := len(notes(design, only_open=True))) else {})
             | ({"warnings_to_tell_the_user": warnings} if warnings else {}))
 
 

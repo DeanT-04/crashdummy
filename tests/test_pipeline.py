@@ -123,7 +123,7 @@ def test_mcp_client_does_the_whole_job(tmp_path):
         async with stdio_client(server) as (read, write), ClientSession(read, write) as session:
             await session.initialize()
             tools = {t.name for t in (await session.list_tools()).tools}
-            assert tools == {"build_model", "run_stress_test", "render", "export_step"}
+            assert tools == {"build_model", "run_stress_test", "render", "export_step", "user_notes"}
 
             async def call(name, **arguments):
                 return await session.call_tool(name, arguments)

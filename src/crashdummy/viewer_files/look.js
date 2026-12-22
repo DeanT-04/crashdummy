@@ -148,6 +148,7 @@ addTool('measure', {
 });
 $('unmeasure').onclick = () => { points = []; measured(); };
 
+export const whenPlaced = [];
 /** Put everything that is pinned to the model where the model is drawn now. */
 export function place() {
   const ends = points.map(p => p.tag.place.copy(drawn(p.part, p.at)));
@@ -155,6 +156,7 @@ export function place() {
     ruler.geometry.setPositions(ends.flatMap(e => e.toArray()));
     points[1].span.place.lerpVectors(...ends, 0.5);
   }
+  whenPlaced.forEach(f => f());
   stress?.markers.forEach(m => { m.object.visible = !hidden(m.object.position); }); // no arrows on what is cut away
   refresh();
 }
