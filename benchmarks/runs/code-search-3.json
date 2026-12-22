@@ -1,0 +1,23 @@
+{
+ "arm": "code",
+ "task": "search",
+ "repeat": 3,
+ "counts": false,
+ "wrong": [
+  "files added or removed"
+ ],
+ "cost_usd": 0.082133,
+ "input": 12,
+ "cache_write": 8447,
+ "cache_read": 45810,
+ "output": 4374,
+ "turns": 6,
+ "tool_calls": {
+  "mcp__crashdummy__execute": 5
+ },
+ "refused_calls": 0,
+ "models": [
+  "claude-sonnet-5-6"
+ ],
+ "answer": "{\"gusset\": 4.4, \"front_lean\": {\"verdict\": \"PASS\", \"safety_factor\": 2.072, \"peak_stress_mpa\": 120.65, \"max_deflection_mm\": 0.1451}, \"shelf_load\": {\"verdict\": \"PASS\", \"safety_factor\": 3.032, \"peak_stress_mpa\": 82.46, \"max_deflection_mm\": 0.0775}}"
+}
