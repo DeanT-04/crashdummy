@@ -172,18 +172,20 @@ def stress_test(design: str, test: str) -> dict:
 
     with ThreadPoolExecutor() as pool:
         coarse, fine = pool.map(run, (1.5, 1.0))
-    peak = float(fine["mises"].max())
+    peak, coarse_peak = float(fine["mises"].max()), float(coarse["mises"].max())
     where = int(fine["mises"].argmax())
     moved = np.linalg.norm(fine["displacement"], axis=1)
     safety = material.strength / peak
-    change = 100 * (peak / float(coarse["mises"].max()) - 1)
-    gaps = {n: float(np.linalg.norm(fine["nodes"][nodes] - fine["nodes"][where], axis=1).min()) for n, nodes in fine["held"].items()}
-    nearest = min(gaps, key=gaps.get)
+    change = 100 * (peak / coarse_peak - 1)
+    distance, nearest = min(
+        (float(np.linalg.norm(fine["nodes"][nodes] - fine["nodes"][where], axis=1).min()), name)
+        for name, nodes in fine["held"].items()
+    )
     warnings = []
     if abs(change) > 10:
         warnings.append(f"The peak stress moved {change:+.0f}% from the coarser mesh, so it has not settled. "
                         "Try a smaller mesh_size, and treat the peak as uncertain.")
-    if gaps[nearest] < fine["size"]:
+    if distance < fine["size"]:
         warnings.append(f"The peak is beside the support {nearest!r}, where a rigid hold can raise stress artificially.")
     checks = {
         "safety_factor": bool(safety >= spec.safety_factor),
@@ -196,11 +198,11 @@ def stress_test(design: str, test: str) -> dict:
         "checks": checks,
         "peak_stress_mpa": round(peak, 2),
         "peak_at": fine["nodes"][where].round(2).tolist(),
-        "nearest_support_to_peak": {"name": nearest, "distance_mm": round(gaps[nearest], 2)},
+        "nearest_support_to_peak": {"name": nearest, "distance_mm": round(distance, 2)},
         "safety_factor": round(safety, 3),
         "max_deflection_mm": round(float(moved.max()), 4),
         "peak_change_from_coarser_mesh_pct": round(change, 1),
-        "coarser_mesh": {"size_mm": round(coarse["size"], 2), "peak_stress_mpa": round(float(coarse["mises"].max()), 2)},
+        "coarser_mesh": {"size_mm": round(coarse["size"], 2), "peak_stress_mpa": round(coarse_peak, 2)},
         "warnings": warnings,
         "reactions_n": {k: v.round(2).tolist() for k, v in fine["reactions"].items()},
         "material": material.model_dump(),

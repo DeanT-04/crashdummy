@@ -332,7 +332,7 @@ function panels(entry) {
     check(r.checks.safety_factor, `${r.safety_factor.toFixed(2)} safety factor`, `at least ${s.safety_factor} needed, so ${allowed.toFixed(0)} MPa allowed`, r.peak_stress_mpa / allowed),
     check(r.checks.max_deflection, `${r.max_deflection_mm.toFixed(2)} mm movement`, `at most ${s.max_deflection} mm allowed`, r.max_deflection_mm / s.max_deflection),
     make('dl', {}, ...facts.flatMap(([k, v]) => [make('dt', { textContent: k }), make('dd', { textContent: v })])),
-    ...r.warnings.map(w => make('p', { textContent: w })),
+    ...(r.warnings ?? []).map(w => make('p', { textContent: w })),
     make('p', { textContent: r.note }));
 }
 

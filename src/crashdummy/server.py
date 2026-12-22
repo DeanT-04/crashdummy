@@ -4,6 +4,7 @@ script, Netgen or CalculiX prints can reach stdout, which belongs to the protoco
 import asyncio
 import json
 import os
+import re
 import subprocess
 import sys
 import threading
@@ -38,9 +39,8 @@ Before the first solve, tell the user the load, supports, safety factor and defl
 not loosen them to get a pass. Hold a part as it is really held: for a screw, fix the ring under its
 head (at = a point on that ring, center = hole centre, radius = head radius), not a whole face.
 Round inside corners, because stress at a sharp one rises without end as the mesh gets finer.
-Compare the result with a hand calculation. Pass on any warnings in
-the result. Results are estimates that a qualified person should
-check: say "estimated pass", never "safe".""")
+Compare the result with a hand calculation and pass on its warnings. Results are estimates that a
+qualified person should check: say "estimated pass", never "safe".""")
 
 
 async def _job(*arguments: str):
@@ -51,7 +51,7 @@ async def _job(*arguments: str):
         errors="replace",
     )
     if done.returncode:
-        raise ToolError(done.stderr.rpartition("error: ")[2].strip() or f"stopped with exit code {done.returncode}")
+        raise ToolError(re.split(r"^error: ", done.stderr, flags=re.M)[-1].strip() or f"stopped with exit code {done.returncode}")
     return json.loads(done.stdout.strip().splitlines()[-1])
 
 

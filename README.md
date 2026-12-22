@@ -96,11 +96,13 @@ uv run crashdummy view
     "crashdummy": {
       "command": "uv",
       "args": ["run", "--directory", "/path/to/crashdummy", "crashdummy", "mcp"],
-      "env": { "CRASHDUMMY_DIR": "/path/to/your/designs-folder" }
+      "env": { "CRASHDUMMY_DIR": "/path/to/your/work" }
     }
   }
 }
 ```
+
+`CRASHDUMMY_DIR` is the folder that holds your `designs/` and `builds/`. Leave it out to use the repository itself.
 
 Then ask for something:
 
@@ -192,6 +194,10 @@ Design scripts are ordinary Python and run with your account's access, without a
 - [ ] Moving joints and collision checks
 
 The reasoning and order are in [ROADMAP.md](docs/ROADMAP.md).
+
+## Trademarks
+
+Crashdummy is an independent project. It is not affiliated with or endorsed by Anthropic, whose Claude, Claude Code and 3D Builds are named here only to say what works with it and what it is compared with.
 
 ## License
 
