@@ -2,14 +2,16 @@
 
 designs/<design>/user/sizes.json     sizes to use instead of the script's defaults
 designs/<design>/user/notes.json     notes pinned to spots on the model
+builds/<design>/versions/v1/         a copy of a build and its results, to compare with later
 """
 
 import json
+import shutil
 from datetime import datetime
 
 from .core import _write_json, build_dir, design_dir, lock, patiently
 
-MAX_NOTES, MAX_TEXT = 200, 2000
+MAX_NOTES, MAX_TEXT, MAX_VERSIONS = 200, 2000, 30
 
 
 def built(design: str, build: str | None = None) -> dict:
@@ -88,3 +90,35 @@ def finish_note(design: str, number, done=True) -> None:
             raise ValueError(f"no note {number!r} on this design")
         note["done"] = done
         _save_notes(design, now)
+
+
+def versions(design: str) -> list[dict]:
+    """The builds the user kept, oldest first."""
+    return sorted((json.loads(f.read_text()) for f in build_dir(design).glob("versions/v*/version.json")),
+                  key=lambda v: int(v["id"][1:]))
+
+
+def keep_version(design: str, build: str) -> dict:
+    """Copy the shown build, with the results that belong to it."""
+    scene, out = built(design, build), build_dir(design)
+    with lock("versions"):
+        now = versions(design)
+        if twin := next((v for v in now if v["build"] == build), None):
+            shutil.rmtree(out / "versions" / twin["id"])  # the same shape again, perhaps with more results
+        elif len(now) >= MAX_VERSIONS:
+            raise ValueError(f"{MAX_VERSIONS} versions are kept already; delete some in builds/{design}/versions")
+        new = out / "versions" / "new"
+        shutil.rmtree(new, ignore_errors=True)
+        new.mkdir(parents=True)
+        tests = []
+        for file in [out / "scene.json", *out.glob("*.step"), *out.glob("*.result.json")]:
+            shutil.copyfile(file, new / file.name)
+            if file.name.endswith(".result.json") and json.loads((new / file.name).read_text()).get("build") == build:
+                tests.append(file.name.removesuffix(".result.json"))
+        built(design, build)  # still the same one, so the copy is whole
+        version = {"id": twin["id"] if twin else f"v{int(now[-1]['id'][1:]) + 1 if now else 1}", "build": build,
+                   "written": datetime.now().isoformat(" ", "minutes"), "tests": sorted(tests),
+                   "sizes": {k: v for k, v in scene["params"].items() if v != scene["defaults"][k]}}
+        _write_json(new / "version.json", version)
+        patiently(lambda: new.replace(out / "versions" / version["id"]))
+    return version

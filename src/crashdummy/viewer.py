@@ -110,6 +110,7 @@ def designs() -> list[dict]:
             "stamp": max(f.stat().st_mtime for f in [scene, *tests]),
             "kept": kept_sizes(scene.parent.name),
             "notes": user.notes(scene.parent.name),
+            "versions": user.versions(scene.parent.name),
         })
     return sorted(found, key=lambda d: -d["stamp"])
 
@@ -155,7 +156,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.headers.get_content_type() != "application/json":
             return self._refuse(415, "JSON only")
         action = {"/api/build": self._build, "/api/keep": self._keep, "/api/note": self._note,
-                  "/api/note/done": self._note_done}.get(self.path)
+                  "/api/note/done": self._note_done, "/api/version": self._version}.get(self.path)
         if not action:
             return self._refuse(404, "not found")
         try:
@@ -188,6 +189,11 @@ class Handler(BaseHTTPRequestHandler):
 
     def _note_done(self, design: str, data: dict):
         user.finish_note(design, data.get("id"), data.get("done"))
+        return self._designs()
+
+    def _version(self, design: str, data: dict):
+        self._not_while_busy(design)
+        user.keep_version(design, str(data.get("build")))
         return self._designs()
 
     def _not_while_busy(self, design: str):
@@ -228,6 +234,7 @@ class Handler(BaseHTTPRequestHandler):
 
 class Server(ThreadingHTTPServer):
     daemon_threads = True
+    request_queue_size = 128  # the compare view asks for dozens of files at once; the default of 5 refuses some
     allow_reuse_address = os.name != "nt"  # on Windows it would let two servers share one port
 
     def __init__(self, port: int):

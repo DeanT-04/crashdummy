@@ -21,7 +21,7 @@ def page(tmp_path_factory):
             yield page
 
 
-ACTIONS = ["/api/build", "/api/keep", "/api/note", "/api/note/done"]
+ACTIONS = ["/api/build", "/api/keep", "/api/note", "/api/note/done", "/api/version"]
 
 
 @pytest.mark.parametrize("path", ACTIONS)

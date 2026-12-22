@@ -49,6 +49,17 @@
     <ol id="note-list"></ol>
     <details id="note-old" hidden><summary></summary><ol></ol></details>
   </section>
+  <section id="versions" data-title="Versions" hidden>
+    <div class="row"><button id="keep-version" class="solid">Keep this version</button></div>
+    <p id="version-help"></p>
+    <ol id="version-list"></ol>
+    <form id="comparing" hidden>
+      <h2>Side by side</h2>
+      <label class="size"><span>Left</span><select id="left"></select></label>
+      <label class="size"><span>Right</span><select id="right"></select></label>
+      <div class="row"><button class="solid">Compare</button></div>
+    </form>
+  </section>
 </aside>
 <aside id="results" aria-label="Test result" hidden></aside>
 <footer id="legend" hidden>
@@ -57,6 +68,10 @@
     <input id="bend" type="range" min="0" max="2" step="0.01" value="1"></label>
   <label><input id="to-peak" type="checkbox"> Scale to peak</label>
 </footer>
+<main id="compare" hidden>
+  <div class="bar-top"><strong></strong><nav aria-label="Compare in"></nav><span class="key"><i></i> stress, from none to the most allowed; darkest is over</span><button id="compare-close">Close</button></div>
+  <div class="pair"></div>
+</main>
 <div id="job" role="status" hidden></div>
 <p id="message" role="status"></p>
 <script type="module" src="app.js"></script>

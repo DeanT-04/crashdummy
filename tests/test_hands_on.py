@@ -112,3 +112,16 @@ def test_notes_go_to_the_assistant_and_back(page, workspace):  # noqa: F811
         asyncio.run(server.user_notes("plate", done=9))
     assert page.post("/api/note/done", id=1, done=False)[1][0]["notes"][0]["done"] is False
     assert page.post("/api/note/done", id=True, done=True)[0] == 400
+
+
+def test_versions_outlive_a_rebuild(page, workspace):  # noqa: F811
+    core.stress_test("plate", "tip")
+    first = page.scene()["build"]
+    assert page.post("/api/version", build="an older one")[0] == 400
+    assert page.post("/api/version", build=first)[1][0]["versions"][0]["id"] == "v1"
+    assert len(page.post("/api/version", build=first)[1][0]["versions"]) == 1  # the same build is kept once
+    core.build("plate", {"hole": 8.0})
+    kept = page.post("/api/version", build=page.scene()["build"])[1][0]["versions"]
+    assert [(v["id"], v["tests"], v["sizes"]) for v in kept] == [("v1", ["tip"], {}), ("v2", [], {"hole": 8.0})]
+    result = page.ask("GET", "/builds/plate/versions/v1/tip.result.json")[1]
+    assert result["build"] == first == page.ask("GET", "/builds/plate/versions/v1/scene.json")[1]["build"]

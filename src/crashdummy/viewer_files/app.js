@@ -5,6 +5,7 @@ import { LineSegments2 } from './three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from './three/addons/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from './three/addons/lines/LineMaterial.js';
 import { $, load, make, words } from './dom.js';
+import * as compare from './compare.js';
 import * as look from './look.js';
 import * as notes from './notes.js';
 import * as sizes from './sizes.js';
@@ -91,6 +92,7 @@ export const refresh = () => { samples = 0; };
 /** The part of the window that no panel covers. */
 let free = { x: 0, y: 0, width: innerWidth, height: innerHeight };
 function measureFree() {
+  if (embedded) { free = { x: 0, y: 50, width: innerWidth, height: Math.max(innerHeight - 70, 80) }; return; }
   const box = id => $(id).hidden ? null : $(id).getBoundingClientRect();
   const dock = box('dock'), results = box('results'), top = document.querySelector('header').getBoundingClientRect().bottom;
   const open = $('dock').querySelector('section:not([hidden])'), sheet = results && results.width > innerWidth / 2;
@@ -129,6 +131,21 @@ function layout() {
   refresh();
 }
 let placed = false;
+// Inside the compare view, two pages share one camera (see compare.js).
+const embedded = parent !== window && hash().has('embed');
+let held = false;
+if (embedded) {
+  document.body.classList.add('embed');
+  controls.addEventListener('change', () => { if (!held) parent.moved(window); });
+  window.getCamera = () => model && [camera.position.toArray(), controls.target.toArray()];
+  window.setCamera = ([position, target]) => {
+    held = true;
+    camera.position.fromArray(position);
+    controls.target.fromArray(target);
+    controls.update();
+    held = false;
+  };
+}
 controls.addEventListener('start', () => { placed = true; });
 $('view').onkeydown = e => {
   const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key], zoom = { '+': 0.9, '=': 0.9, '-': 1.1 }[e.key];
@@ -230,7 +247,7 @@ function stressColour(share, out) {
 export let designs = [], current = {}, model = null, result = null, stress = null;
 let tags = [];
 export const entry = () => designs.find(d => d.design === current.design);
-const hash = () => new URLSearchParams(location.hash.slice(1));
+export function hash() { return new URLSearchParams(location.hash.slice(1)); }
 
 function empty() {
   world.traverse(o => { o.geometry?.dispose(); if (o.material !== lineMaterial) { for (const v of Object.values(o.material ?? {})) if (v?.isTexture) v.dispose(); o.material?.dispose?.(); } });
@@ -325,7 +342,7 @@ export function tag(text, kind) {
 /** Apply the bending and colour controls to the stress view. */
 function bend() {
   if (!stress) return;
-  const times = stress.times = +$('bend').value * stress.auto, { points, displacement, mises, source, geometry } = stress;
+  const times = stress.times = +(hash().get('times') ?? $('bend').value * stress.auto), { points, displacement, mises, source, geometry } = stress;
   const moved = points.map((v, i) => v + times * displacement[i]), position = geometry.attributes.position, colour = geometry.attributes.color;
   const allowed = result.material.strength / result.spec.safety_factor, top = $('to-peak').checked ? result.peak_stress_mpa : allowed, c = new THREE.Color();
   source.forEach((v, i) => { position.setXYZ(i, moved[3 * v], moved[3 * v + 1], moved[3 * v + 2]); stressColour(mises[v] / top, c); colour.setXYZ(i, c.r, c.g, c.b); });
@@ -429,19 +446,28 @@ export function fit(placeCamera) {
     camera.position.copy(stageCentre).addScaledVector(out, distance);
   }
   camera.updateProjectionMatrix();
+  held = embedded;
   controls.update();
+  held = false;
   refresh();
+  if (embedded && placeCamera) parent.framed();
 }
 
+/** What to load for a design: its current build, or the kept version that the address names. */
+export function source(entry, id = hash().get('version')) {
+  if (!entry) return null;
+  const base = `builds/${entry.design}/`, version = entry.versions.find(v => v.id === id);
+  return version ? { ...entry, tests: version.tests, stamp: version.build, base: `${base}versions/${id}/` } : { ...entry, base };
+}
 let verdicts = {}, showing = 0, testedPart = null;
 async function open(placeCamera) {
   const turn = ++showing, q = hash();
-  const entry = designs.find(d => d.design === q.get('design')) ?? designs[0];
+  const entry = source(designs.find(d => d.design === q.get('design')) ?? designs[0]);
   if (placeCamera) placed = false;
   $('message').textContent = entry ? '' : 'Nothing is built yet. Build a design and it will appear here.';
   if (!entry) return;
   let newShape;
-  const test = entry.tests.includes(q.get('test')) ? q.get('test') : null, base = `builds/${entry.design}/`;
+  const test = entry.tests.includes(q.get('test')) ? q.get('test') : null, base = entry.base;
   try {
     const sameModel = model && current.design === entry.design && current.stamp === entry.stamp;
     let [m, ...all] = await Promise.all([sameModel ? model : load(base + 'scene.json'), ...entry.tests.map(t => load(`${base}${t}.result.json`))]);
@@ -475,15 +501,16 @@ function go(change) {
 }
 $('design').onchange = e => go({ design: e.target.value, test: null });
 $('bend').oninput = $('to-peak').onchange = bend;
-addEventListener('hashchange', () => open(true));
+addEventListener('hashchange', async () => { await open(true); compare.show(); });
 
 /** Take in the server's latest list of designs, and reload the one on screen if it changed. */
 export async function take(list) {
   designs = list;
-  if (!current.design || entry()?.stamp !== current.stamp) await open(!current.design);
+  if (!current.design || source(entry())?.stamp !== current.stamp) await open(!current.design);
   if (!model) return;
   sizes.show();
   notes.show();
+  compare.show();
   progress();
 }
 /** Write the panels again, e.g. in another unit. */
@@ -528,6 +555,7 @@ $('docks').replaceChildren(...[...$('dock').querySelectorAll('section')].map(sec
 
 const seen = V();
 renderer.setAnimationLoop(() => {
+  if (!$('compare').hidden) return;
   controls.update();
   // A few samples per frame keeps turning smooth; a still picture needs them all at once.
   for (let n = hash().has('still') ? SAMPLES : samples ? 3 : 1; n && samples < SAMPLES && frame.width > 1; n--) draw();
