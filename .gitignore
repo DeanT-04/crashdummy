@@ -1,0 +1,7 @@
+logbook-for-claude/
+.venv/
+.pixi/
+builds/
+__pycache__/
+*.egg-info/
+.pytest_cache/

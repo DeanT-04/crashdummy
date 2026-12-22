@@ -1,0 +1,80 @@
+{
+  "part": "bracket",
+  "fixed": [
+    {
+      "name": "top_left",
+      "at": [
+        -19,
+        5,
+        -30
+      ],
+      "center": [
+        -14,
+        5,
+        -30
+      ],
+      "radius": 6
+    },
+    {
+      "name": "top_right",
+      "at": [
+        19,
+        5,
+        -30
+      ],
+      "center": [
+        14,
+        5,
+        -30
+      ],
+      "radius": 6
+    },
+    {
+      "name": "bottom_left",
+      "at": [
+        -19,
+        5,
+        -149
+      ],
+      "center": [
+        -14,
+        5,
+        -149
+      ],
+      "radius": 6
+    },
+    {
+      "name": "bottom_right",
+      "at": [
+        19,
+        5,
+        -149
+      ],
+      "center": [
+        14,
+        5,
+        -149
+      ],
+      "radius": 6
+    }
+  ],
+  "loads": [
+    {
+      "name": "lean",
+      "at": [
+        0,
+        180,
+        0
+      ],
+      "radius": 15,
+      "force": [
+        0,
+        0,
+        -400
+      ]
+    }
+  ],
+  "safety_factor": 2.0,
+  "max_deflection": 1.0,
+  "notes": "Someone leaning about 40 kg on the front edge, 180 mm from the wall. Held only under the four M6 screw heads (12 mm across). The wall behind the plate is not modelled, so nothing stops the plate moving into it."
+}

@@ -1,0 +1,11 @@
+# CalculiX (GPL-2.0-or-later) is run as a separate program, never linked.
+# Install with:  pixi install --manifest-path solver
+[workspace]
+name = "strutwright-solver"
+channels = ["conda-forge"]
+platforms = ["win-64", "linux-64", "osx-arm64", "osx-64"]
+
+[dependencies]
+calculix = ">=2.23,<3"
+# OpenBLAS (BSD-3-Clause); conda-forge's Windows default is Intel MKL, which is proprietary.
+libblas = { version = "*", build = "*openblas" }
