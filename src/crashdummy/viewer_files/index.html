@@ -2,17 +2,26 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="token" content="{{token}}">
 <title>Crashdummy</title>
 <link rel="icon" href="logo.svg">
 <link rel="stylesheet" href="style.css">
-<script type="importmap">{"imports":{"three":"./three/three.module.js"}}</script>
-<canvas id="view" aria-label="3D view of the design. Drag to turn it, scroll to zoom."></canvas>
+<script type="importmap" nonce="{{nonce}}">{"imports":{"three":"./three/three.module.js"}}</script>
+<canvas id="view" tabindex="0" aria-label="3D view of the design. Drag to turn it, scroll to zoom. With the keyboard: arrows turn, shift and arrows move, plus and minus zoom."></canvas>
 <div id="tags" aria-hidden="true"></div>
 <header>
   <select id="design" aria-label="Design"></select>
   <nav id="tabs" aria-label="Views"></nav>
 </header>
-<aside id="parts" aria-label="Parts"></aside>
+<aside id="dock" aria-label="Tools">
+  <nav id="docks" aria-label="Tool panels"></nav>
+  <section id="parts" data-title="Parts"></section>
+  <section id="sizes" data-title="Sizes" hidden>
+    <div id="sliders"></div>
+    <div class="row"><button id="keep" class="solid">Keep these sizes</button><button id="reset">Reset</button></div>
+    <p id="kept"></p>
+  </section>
+</aside>
 <aside id="results" aria-label="Test result" hidden></aside>
 <footer id="legend" hidden>
   <div class="scale"><canvas id="ramp" width="256" height="1"></canvas><div id="ticks"></div></div>
@@ -20,6 +29,7 @@
     <input id="bend" type="range" min="0" max="2" step="0.01" value="1"></label>
   <label><input id="to-peak" type="checkbox"> Scale to peak</label>
 </footer>
+<div id="job" role="status" hidden></div>
 <p id="message" role="status"></p>
 <script type="module" src="app.js"></script>
 </html>

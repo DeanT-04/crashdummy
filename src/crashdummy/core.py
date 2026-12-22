@@ -2,7 +2,9 @@
 
 designs/<design>/model.py      def model(width=40.0, ...): return part, or [part, ...]
                                optional: view = (azimuth, elevation) in degrees
+                               optional: ranges = {"width": (30, 80)} for the viewer's sliders
 designs/<design>/<test>.json   a StressTest (see spec.py)
+designs/<design>/user/         what the user kept or wrote in the viewer (see user.py)
 builds/<design>/               generated: scene.json, <part>.step, <test>.result.json
 """
 
@@ -13,7 +15,11 @@ import math
 import os
 import re
 import runpy
+import shutil
+import time
+import uuid
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from pathlib import Path
 
 import numpy as np
@@ -48,7 +54,74 @@ def _write_json(path: Path, data) -> None:
     """Replace the file in one step, so the viewer never reads half of it."""
     temporary = path.with_suffix(".tmp")
     temporary.write_text(json.dumps(data))
-    temporary.replace(path)
+    patiently(lambda: temporary.replace(path))
+
+
+def patiently(action):
+    """Windows refuses to replace or delete a file while the viewer reads it, so try again briefly."""
+    for wait in (0.02, 0.1, 0.3, 1):
+        try:
+            return action()
+        except PermissionError:
+            time.sleep(wait)
+    return action()
+
+
+@contextmanager
+def lock(name: str):
+    """Hold a workspace-wide lock, across processes. The system releases it if the holder is killed."""
+    path = workspace() / "builds" / f".{name}.lock"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a+b") as file:
+        if os.name == "nt":
+            import msvcrt
+
+            while True:
+                try:
+                    file.seek(0)
+                    msvcrt.locking(file.fileno(), msvcrt.LK_NBLCK, 1)
+                    break
+                except OSError:
+                    time.sleep(0.05)
+        else:
+            import fcntl
+
+            fcntl.flock(file, fcntl.LOCK_EX)
+        yield
+
+
+def kept_sizes(design: str) -> dict:
+    """The sizes the user chose to keep in the viewer, where they differ from the script's."""
+    file = design_dir(design) / "user" / "sizes.json"
+    return json.loads(file.read_text("utf-8")) if file.exists() else {}
+
+
+def _sliders(model, ranges: dict) -> dict:
+    """A control for every numeric or yes/no parameter: a range from the script, or half to double."""
+    found = {}
+    for name, p in inspect.signature(model).parameters.items():
+        value = p.default
+        if isinstance(value, bool):
+            found[name] = {"kind": "switch"}
+        elif isinstance(value, (int, float)):
+            whole = isinstance(value, int) and p.annotation is not float
+            given = ranges.get(name)
+            low, high = given[:2] if given else sorted((value / 2, value * 2)) if value else (-10, 10)
+            if not low < high:
+                raise ValueError(f"ranges[{name!r}] must be (low, high) or (low, high, step)")
+            if given and len(given) > 2:
+                step = given[2]
+            else:  # the largest of 1, 2, 5, 10... that gives 100 steps or more and can reach the default
+                top = math.floor(math.log10((high - low) / 100))
+                steps = [m * 10.0**e for e in range(top, top - 4, -1) for m in (5, 2, 1)]
+                fits = [s for s in steps if s <= (high - low) / 100 and abs(value / s - round(value / s)) < 1e-6]
+                step = max(1, round(fits[0])) if whole and fits else 1 if whole else fits[0] if fits else steps[-1]
+            if not given:
+                low, high = math.floor(low / step) * step, math.ceil(high / step) * step
+            found[name] = {"kind": "whole" if whole else "number", "min": round(low, 9), "max": round(high, 9), "step": step}
+    if unknown := set(ranges) - set(found):
+        raise ValueError(f"ranges names {sorted(unknown)}, which are not numeric parameters of model(...)")
+    return found
 
 
 def _faces(part, limit: int = 24) -> list[dict]:
@@ -67,8 +140,11 @@ def _faces(part, limit: int = 24) -> list[dict]:
     return faces
 
 
-def build(design: str, params: dict | None = None) -> dict:
-    """Run a design's script and write its STEP files and viewer scene. Returns a summary."""
+def build(design: str, params: dict | None = None, use_kept: bool = True) -> dict:
+    """Run a design's script and write its STEP files and viewer scene. Returns a summary.
+
+    `params` win over the sizes the user kept in the viewer, which win over the script's defaults.
+    A build that fails leaves the previous one untouched."""
     import build123d as bd
 
     source = design_dir(design) / "model.py"
@@ -83,7 +159,12 @@ def build(design: str, params: dict | None = None) -> dict:
         raise ValueError("every parameter of model(...) needs a default value")
     if unknown := set(params or {}) - set(values):
         raise ValueError(f"unknown parameters {sorted(unknown)}; the design has {sorted(values)}")
-    values |= params or {}
+    defaults, sliders = values, _sliders(model, script.get("ranges") or {})
+    kept = kept_sizes(design) if use_kept else {}
+    values = defaults | {k: v for k, v in kept.items() if k in defaults} | (params or {})
+    warnings = [f"the user kept {k} = {v} in the viewer, but " + (
+        f"this build used {values[k]}" if k in values else "the script no longer has that parameter")
+        for k, v in kept.items() if values.get(k) != v]
     try:
         parts = model(**values)
     except ValueError as error:
@@ -95,9 +176,9 @@ def build(design: str, params: dict | None = None) -> dict:
     parts = list(parts) if isinstance(parts, (list, tuple)) else [parts]
 
     out = build_dir(design)
-    out.mkdir(parents=True, exist_ok=True)
-    for old in [*out.glob("*.step"), *out.glob("*.result.json")]:
-        old.unlink()  # they describe the previous shape
+    new = out / "new"  # becomes the build only once every part is good
+    shutil.rmtree(new, ignore_errors=True)
+    new.mkdir(parents=True)
 
     scene, summary, looks = [], [], {}
     for number, part in enumerate(parts, 1):
@@ -108,7 +189,7 @@ def build(design: str, params: dict | None = None) -> dict:
             raise ValueError(f"part {label!r} needs a material, e.g. part.material = 'mildsteel_ga36_hot_rolled'")
         if not part.is_valid or part.volume <= 0:
             raise ValueError(f"part {label!r} is not a valid solid")
-        bd.export_step(part, out / f"{label}.step")
+        bd.export_step(part, new / f"{label}.step")
         points, triangles, normals, _ = part.tessellate_with_uvs(0.05, 0.1, atlas_packing=False)
         look = json.dumps(part.material.pbr.to_dict())
         key = next((k for k, v in looks.items() if v == look), f"m{len(looks)}")
@@ -129,9 +210,16 @@ def build(design: str, params: dict | None = None) -> dict:
             "triangles": _pack(triangles, "<u4"),
         })
     looks = {k: json.loads(v) for k, v in looks.items()}
-    _write_json(out / "scene.json", {"design": design, "params": values, "parts": scene, "looks": looks,
-                                     "view": script.get("view")})
-    return {"design": design, "params": values, "parts": summary}
+    for old in [*out.glob("*.result.json"), *out.glob("*.step")]:
+        patiently(old.unlink)  # they describe the previous shape
+    for file in new.iterdir():
+        file.replace(out / file.name)
+    new.rmdir()
+    _write_json(out / "scene.json", {"design": design, "build": uuid.uuid4().hex, "params": values, "defaults": defaults,
+                                     "sliders": sliders, "parts": scene, "looks": looks, "view": script.get("view")})
+    return ({"design": design, "params": values, "parts": summary}
+            | ({"sizes_the_user_kept": kept} if kept else {})
+            | ({"warnings_to_tell_the_user": warnings} if warnings else {}))
 
 
 def _material(spec: StressTest, scene_part: dict) -> Material:
@@ -187,6 +275,9 @@ def stress_test(design: str, test: str) -> dict:
                         "Try a smaller mesh_size, and treat the peak as uncertain.")
     if distance < fine["size"]:
         warnings.append(f"The peak is beside the support {nearest!r}, where a rigid hold can raise stress artificially.")
+    if changed := {k: v for k, v in scene["params"].items() if v != scene.get("defaults", {}).get(k, v)}:
+        warnings.append("Sizes differ from the script's: " + ", ".join(f"{k} = {v}" for k, v in changed.items())
+                        + ". Loads and supports stay where the test file puts them, so check they still fit the part.")
     checks = {
         "safety_factor": bool(safety >= spec.safety_factor),
         "max_deflection": bool(moved.max() <= spec.max_deflection),
@@ -194,6 +285,7 @@ def stress_test(design: str, test: str) -> dict:
     result = {
         "design": design,
         "test": test,
+        "build": scene.get("build"),
         "verdict": "PASS" if all(checks.values()) else "FAIL",
         "checks": checks,
         "peak_stress_mpa": round(peak, 2),

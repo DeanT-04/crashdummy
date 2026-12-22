@@ -4,10 +4,9 @@ import { RoomEnvironment } from './three/addons/environments/RoomEnvironment.js'
 import { LineSegments2 } from './three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from './three/addons/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from './three/addons/lines/LineMaterial.js';
+import { $, load, make, words } from './dom.js';
+import * as sizes from './sizes.js';
 
-const $ = id => document.getElementById(id);
-const make = (tag, props = {}, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children); return e; };
-const words = name => { const s = name.replace(/[_-]+/g, ' '); return s[0].toUpperCase() + s.slice(1); };
 const unpack = (text, Type) => new Type(Uint8Array.from(atob(text), c => c.charCodeAt(0)).buffer);
 const V = (...v) => new THREE.Vector3(...v);
 
@@ -69,10 +68,10 @@ function draw() {
   const height = samples ? Math.sqrt(1 - 0.94 * u) : 0.9, flat = Math.sqrt(1 - height * height); // cosine-weighted dome
   aim(sky, V(flat * Math.cos(turn), flat * Math.sin(turn), height));
   const { width, height: tall } = frame;
-  if (samples) camera.setViewOffset(width, tall, halton(samples, 5) - 0.5, halton(samples, 7) - 0.5, width, tall);
+  if (samples) centre(halton(samples, 5) - 0.5, halton(samples, 7) - 0.5);
   renderer.setRenderTarget(frame);
   renderer.render(scene, camera);
-  camera.clearViewOffset();
+  centre();
   add.material.opacity = 1 / (samples + 1);
   renderer.autoClear = false;
   renderer.setRenderTarget(total);
@@ -84,6 +83,24 @@ function draw() {
 }
 const refresh = () => { samples = 0; };
 
+/** The part of the window that no panel covers. */
+let free = { x: 0, y: 0, width: innerWidth, height: innerHeight };
+function measureFree() {
+  const box = id => $(id).hidden ? null : $(id).getBoundingClientRect();
+  const dock = box('dock'), results = box('results'), top = document.querySelector('header').getBoundingClientRect().bottom;
+  const open = $('dock').querySelector('section:not([hidden])'), sheet = results && results.width > innerWidth / 2;
+  const left = open ? dock.right : 0, right = results && !sheet ? results.left : innerWidth;
+  Object.assign($('legend').style, { left: `${(left + right) / 2}px`, maxWidth: `${right - left - 16}px`, bottom: `${sheet ? innerHeight - results.top + 8 : 18}px` });
+  const y = open ? top : dock?.bottom ?? top, bottom = box('legend')?.top ?? (sheet ? results.top : innerHeight);
+  free = { x: left, y, width: Math.max(right - left, 80), height: Math.max(bottom - y, 80) };
+  Object.assign($('job').style, { left: `${(left + right) / 2}px`, top: `${y + 12}px`, maxWidth: `${right - left - 24}px` });
+}
+/** Aim the camera so that its target sits in the middle of the free part, plus a jitter in pixels. */
+function centre(dx = 0, dy = 0) {
+  const { width, height } = frame, scale = width / innerWidth;
+  camera.setViewOffset(width, height, (innerWidth / 2 - free.x - free.width / 2) * scale + dx, (innerHeight / 2 - free.y - free.height / 2) * scale + dy, width, height);
+}
+
 function resize() {
   const { innerWidth: w, innerHeight: h } = window;
   if (!w || !h) return;
@@ -94,9 +111,35 @@ function resize() {
   total.setSize(size.x, size.y);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
-  refresh();
+  layout();
 }
 addEventListener('resize', resize);
+/** Panels moved: make room again. Refit only if the user has not placed the camera. */
+function layout() {
+  measureFree();
+  centre();
+  if (model && !placed) fit(true);
+  refresh();
+}
+let placed = false;
+controls.addEventListener('start', () => { placed = true; });
+$('view').onkeydown = e => {
+  const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key], zoom = { '+': 0.9, '=': 0.9, '-': 1.1 }[e.key];
+  if (!step && !zoom || e.ctrlKey || e.metaKey || e.altKey) return;
+  e.preventDefault();
+  placed = true;
+  const arm = camera.position.clone().sub(controls.target);
+  if (zoom) arm.multiplyScalar(zoom);
+  else if (e.shiftKey) controls.target.add(V(step[0], step[1], 0).applyQuaternion(camera.quaternion).multiplyScalar(arm.length() * 0.015));
+  else {
+    const s = new THREE.Spherical().setFromVector3(V(arm.x, arm.z, -arm.y));
+    s.theta += step[0] * 0.08; s.phi -= step[1] * 0.08; s.makeSafe();
+    const v = V().setFromSpherical(s);
+    arm.set(v.x, -v.z, v.y);
+  }
+  camera.position.copy(controls.target).add(arm);
+  controls.update();
+};
 controls.addEventListener('change', refresh);
 
 // ---------- geometry ----------
@@ -177,9 +220,10 @@ function stressColour(share, out) {
 }
 
 // ---------- views ----------
-let designs = [], current = {}, model = null, result = null, stress = null, tags = [];
+export let designs = [], current = {}, model = null, result = null, stress = null;
+let tags = [];
+export const entry = () => designs.find(d => d.design === current.design);
 const hash = () => new URLSearchParams(location.hash.slice(1));
-const load = async path => { const r = await fetch(path); if (!r.ok) throw new Error(`${path}: ${r.status}`); return r.json(); };
 
 function empty() {
   world.traverse(o => { o.geometry?.dispose(); if (o.material !== lineMaterial) { for (const v of Object.values(o.material ?? {})) if (v?.isTexture) v.dispose(); o.material?.dispose?.(); } });
@@ -202,7 +246,7 @@ function partMeshes() {
     mesh.castShadow = mesh.receiveShadow = true;
     const group = new THREE.Group().add(mesh, lines(points, sharpEdges(points, triangles)));
     group.name = part.label;
-    group.visible = !result || part.label === result.spec.part;
+    group.visible = !testedPart || part.label === testedPart;
     world.add(group);
   }
 }
@@ -290,6 +334,7 @@ function bend() {
 }
 
 function panels(entry) {
+  sizes.show();
   const button = (name, test) => {
     const b = make('button', { onclick: () => go({ test }) }, name);
     b.setAttribute('aria-current', (test ?? '') === (current.test ?? ''));
@@ -356,7 +401,7 @@ function fit(placeCamera) {
     const q = hash(), view = model.view ?? [35, 20], az = (+(q.get('az') ?? view[0])) * Math.PI / 180, el = (+(q.get('el') ?? view[1])) * Math.PI / 180;
     const out = V(Math.sin(az) * Math.cos(el), Math.cos(az) * Math.cos(el), Math.sin(el)), right = V().crossVectors(camera.up, out).normalize(), top = V().crossVectors(out, right);
     // Close enough that every corner of the box just fits between the panels.
-    const tall = Math.tan(camera.fov * Math.PI / 360) * 0.8, wide = Math.tan(camera.fov * Math.PI / 360) * camera.aspect * (innerWidth > 1200 ? 0.54 : 0.9);
+    const tall = Math.tan(camera.fov * Math.PI / 360) * 0.9 * free.height / innerHeight, wide = Math.tan(camera.fov * Math.PI / 360) * camera.aspect * 0.9 * free.width / innerWidth;
     let distance = 0;
     for (let i = 0; i < 8; i++) {
       const corner = V(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).sub(stageCentre);
@@ -370,28 +415,33 @@ function fit(placeCamera) {
   refresh();
 }
 
-let verdicts = {}, showing = 0;
+let verdicts = {}, showing = 0, testedPart = null;
 async function open(placeCamera) {
   const turn = ++showing, q = hash();
   const entry = designs.find(d => d.design === q.get('design')) ?? designs[0];
+  if (placeCamera) placed = false;
   $('message').textContent = entry ? '' : 'Nothing is built yet. Build a design and it will appear here.';
   if (!entry) return;
   const test = entry.tests.includes(q.get('test')) ? q.get('test') : null, base = `builds/${entry.design}/`;
   try {
     const sameModel = model && current.design === entry.design && current.stamp === entry.stamp;
-    const [m, ...all] = await Promise.all([sameModel ? model : load(base + 'scene.json'), ...entry.tests.map(t => load(`${base}${t}.result.json`))]);
+    let [m, ...all] = await Promise.all([sameModel ? model : load(base + 'scene.json'), ...entry.tests.map(t => load(`${base}${t}.result.json`))]);
     if (turn !== showing) return;
     model = m;
+    all = all.filter(r => r.build === m.build); // never judge this shape by another one's result
     verdicts = Object.fromEntries(all.map(r => [r.test, r.verdict]));
     result = all.find(r => r.test === test) ?? null;
   } catch (error) { $('message').textContent = `Could not load this design (${error.message}).`; return; }
-  current = { design: entry.design, test, stamp: entry.stamp };
+  current = { design: entry.design, test: result && test, stamp: entry.stamp };
   $('design').replaceChildren(...designs.map(d => make('option', { value: d.design, textContent: words(d.design), selected: d === entry })));
   document.title = `${words(entry.design)}${test ? `: ${words(test)}` : ''} | Crashdummy`;
+  // While a rebuilt part waits for its test, go on showing that part alone.
+  testedPart = result?.spec.part ?? (q.get('test') && ['building', 'testing'].includes(entry.job?.phase) ? testedPart : null);
   empty();
   partMeshes();
   if (result) { stressMesh(); bend(); }
   panels(entry);
+  measureFree();
   fit(placeCamera);
 }
 function go(change) {
@@ -403,14 +453,51 @@ $('design').onchange = e => go({ design: e.target.value, test: null });
 $('bend').oninput = $('to-peak').onchange = bend;
 addEventListener('hashchange', () => open(true));
 
-async function watch() {
-  try {
-    designs = await load('api/designs');
-    const now = designs.find(d => d.design === current.design);
-    if (!current.design || now?.stamp !== current.stamp) await open(!current.design);
-  } catch { /* the server stopped; keep showing what we have */ }
-  setTimeout(watch, 2000);
+/** Take in the server's latest list of designs, and reload the one on screen if it changed. */
+export async function take(list) {
+  designs = list;
+  if (!current.design || entry()?.stamp !== current.stamp) await open(!current.design);
+  if (!model) return;
+  sizes.show();
+  progress();
 }
+let notice = null, dismissed = null;
+export function complain(text) { notice = text; progress(); }
+
+/** Say what is being worked on, and mark a result that no longer belongs to the chosen sizes. */
+function progress() {
+  const job = entry()?.job, busy = ['building', 'testing'].includes(job?.phase), old = sizes.touched || job?.phase === 'building';
+  document.body.classList.toggle('old', old);
+  if (busy) notice = dismissed = null;
+  const since = job?.since === dismissed ? null : job;
+  const lines = notice ? [notice]
+    : job?.phase === 'building' ? ['Building the new sizes']
+    : job?.phase === 'testing' ? [`Testing ${words(job.test).toLowerCase()}, ${job.number} of ${job.of}`]
+    : since?.phase === 'failed' ? [`These sizes did not build, so the last good ones are still shown. ${job.error}`] : [];
+  if (!notice && since) lines.push(...Object.entries(job.failed).map(([t, e]) => `${words(t)} could not run at these sizes: ${e}`));
+  const close = make('button', { textContent: 'Close', onclick: () => { notice = null; dismissed = job?.since; progress(); } });
+  const text = lines.join('\n'), box = $('job');
+  if (box.dataset.text !== text + busy) { // only speak when there is something new to say
+    box.dataset.text = text + busy;
+    box.replaceChildren(...lines.map(l => make('p', { textContent: l })), busy ? make('i') : close);
+  }
+  box.className = busy ? 'busy' : '';
+  box.hidden = !lines.length;
+}
+
+async function watch() {
+  try { await take(await load('api/designs')); } catch { /* the server stopped; keep showing what we have */ }
+  setTimeout(watch, ['building', 'testing'].includes(entry()?.job?.phase) ? 500 : 2000);
+}
+
+// ---------- tool panels ----------
+function openDock(section) {
+  for (const s of $('dock').querySelectorAll('section')) s.hidden = s !== section;
+  for (const b of $('docks').children) b.setAttribute('aria-expanded', b.section === section);
+  layout();
+}
+$('docks').replaceChildren(...[...$('dock').querySelectorAll('section')].map(section =>
+  Object.assign(make('button', { textContent: section.dataset.title, onclick: () => openDock(section.hidden ? section : null) }), { section })));
 
 const seen = V();
 renderer.setAnimationLoop(() => {
@@ -422,5 +509,6 @@ renderer.setAnimationLoop(() => {
     element.style.transform = `translate(${(seen.x + 1) / 2 * innerWidth}px,${(1 - seen.y) / 2 * innerHeight}px) translate(-50%,-130%)`;
   }
 });
+openDock(innerWidth > 760 ? $(hash().get('panel') ?? 'parts') : null);
 resize();
 watch();
