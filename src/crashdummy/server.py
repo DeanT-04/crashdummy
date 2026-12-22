@@ -56,15 +56,32 @@ async def _job(*arguments: str):
 
 
 @mcp.tool()
-async def build_model(design: str, script: str | None = None, params: dict[str, float | int | str | bool] | None = None) -> dict:
-    """Build a design. Returns each part's size, mass and largest faces, with a point on each face
-    to use as `at` in a stress test. Building again removes the design's earlier test results.
+async def build_model(design: str, script: str | None = None, params: dict[str, float | int | str | bool] | None = None,
+                      faces: str | None = None) -> dict:
+    """Build a design. Returns each part's size and mass. Building again removes the design's earlier
+    test results.
 
     design: short lower-case name, e.g. "wall_bracket".
     script: the build123d Python script. If it builds, it replaces designs/<design>/model.py.
         Leave it out to build the saved script.
     params: values that replace the script's defaults for this build only.
+    faces: a part's label, to also list its largest faces, with a point on each to use as `at` in a
+        stress test.
     """
+    return _brief(await _build(design, script, params), faces)
+
+
+def _brief(summary: dict, faces: str | None) -> dict:
+    """Leave out the face lists, which are most of the reply, except for the part asked about."""
+    parts = {p["label"]: p for p in summary["parts"]}
+    if faces and faces not in parts:
+        raise ToolError(f"built, but there is no part {faces!r}; the design has {list(parts)}")
+    listed = faces and parts[faces].get("like", faces)  # a repeated part refers to the first one's faces
+    return summary | {"parts": [{k: v for k, v in p.items() if k != "faces" or p["label"] == listed}
+                                for p in summary["parts"]]}
+
+
+async def _build(design: str, script: str | None, params: dict | None) -> dict:
     arguments = ("build", design, "--params", json.dumps(params or {}))
     if script is None:
         return await _job(*arguments)

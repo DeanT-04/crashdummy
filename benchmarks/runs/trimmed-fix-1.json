@@ -1,0 +1,22 @@
+{
+ "arm": "trimmed",
+ "task": "fix",
+ "repeat": 1,
+ "counts": true,
+ "wrong": [],
+ "cost_usd": 0.0463668,
+ "input": 10,
+ "cache_write": 6884,
+ "cache_read": 36908,
+ "output": 1512,
+ "turns": 7,
+ "tool_calls": {
+  "mcp__crashdummy__build_model": 3,
+  "mcp__crashdummy__run_stress_test": 3
+ },
+ "refused_calls": 0,
+ "models": [
+  "claude-sonnet-5-6"
+ ],
+ "answer": "{\"gusset_reach\": 150, \"front_lean\": {\"verdict\": \"PASS\", \"safety_factor\": 2.048, \"peak_stress_mpa\": 122.08, \"max_deflection_mm\": 0.2223}}"
+}

@@ -1,0 +1,3 @@
+#!/bin/sh
+# Arm D's command. run.py sets both variables.
+exec "$CRASHDUMMY_PYTHON" "$CRASHDUMMY_ARMS" "$@"

@@ -1,0 +1,25 @@
+{
+ "arm": "mcp",
+ "task": "search",
+ "repeat": 2,
+ "counts": false,
+ "wrong": [
+  "files added or removed"
+ ],
+ "cost_usd": 0.11497959999999999,
+ "input": 16,
+ "cache_write": 14492,
+ "cache_read": 127596,
+ "output": 4422,
+ "turns": 10,
+ "tool_calls": {
+  "mcp__crashdummy__build_model": 2,
+  "PowerShell": 1,
+  "mcp__crashdummy__run_stress_test": 6
+ },
+ "refused_calls": 0,
+ "models": [
+  "claude-sonnet-5-6"
+ ],
+ "answer": "{\"gusset\": 4.4, \"front_lean\": {\"verdict\": \"PASS\", \"safety_factor\": 2.072, \"peak_stress_mpa\": 120.65, \"max_deflection_mm\": 0.1451}, \"shelf_load\": {\"verdict\": \"PASS\", \"safety_factor\": 3.032, \"peak_stress_mpa\": 82.46, \"max_deflection_mm\": 0.0775}}"
+}

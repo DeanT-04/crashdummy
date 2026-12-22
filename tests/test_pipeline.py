@@ -112,6 +112,13 @@ def test_viewer_serves_only_its_own_files(workspace):
     server.shutdown()
 
 
+def test_a_repeated_part_shows_the_first_ones_faces():
+    from crashdummy.server import _brief
+
+    summary = {"parts": [{"label": "screw_1", "faces": [1]}, {"label": "screw_2", "like": "screw_1"}, {"label": "arm", "faces": [2]}]}
+    assert [p.get("faces") for p in _brief(summary, "screw_2")["parts"]] == [[1], None, None]
+
+
 def test_mcp_client_does_the_whole_job(tmp_path):
     import asyncio
 
@@ -130,6 +137,10 @@ def test_mcp_client_does_the_whole_job(tmp_path):
 
             built = await call("build_model", design="plate", script=SCRIPT)
             assert not built.is_error, built.content
+            assert all("faces" not in p for p in json.loads(built.content[0].text)["parts"])
+            built = await call("build_model", design="plate", faces="plate")
+            assert ["faces" in p for p in json.loads(built.content[0].text)["parts"]] == [True, False]
+            assert "no part 'nope'" in (await call("build_model", design="plate", faces="nope")).content[0].text
             solved = await call("run_stress_test", design="plate", test="tip", spec=SPEC)
             assert json.loads(solved.content[0].text)["verdict"] == "PASS"
             loosened = await call("run_stress_test", design="plate", test="tip", spec=SPEC | {"safety_factor": 1})

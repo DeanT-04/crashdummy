@@ -1,0 +1,198 @@
+{
+ "gusset=2.5": {
+  "front_lean": {
+   "verdict": "FAIL",
+   "safety_factor": 1.74,
+   "peak_stress_mpa": 143.7,
+   "max_deflection_mm": 0.1744
+  },
+  "shelf_load": {
+   "verdict": "PASS",
+   "safety_factor": 2.544,
+   "peak_stress_mpa": 98.28,
+   "max_deflection_mm": 0.0916
+  }
+ },
+ "gusset=3.0": {
+  "front_lean": {
+   "verdict": "FAIL",
+   "safety_factor": 1.784,
+   "peak_stress_mpa": 140.15,
+   "max_deflection_mm": 0.1638
+  },
+  "shelf_load": {
+   "verdict": "PASS",
+   "safety_factor": 2.611,
+   "peak_stress_mpa": 95.73,
+   "max_deflection_mm": 0.0866
+  }
+ },
+ "gusset=3.4": {
+  "front_lean": {
+   "verdict": "FAIL",
+   "safety_factor": 1.873,
+   "peak_stress_mpa": 133.5,
+   "max_deflection_mm": 0.1572
+  },
+  "shelf_load": {
+   "verdict": "PASS",
+   "safety_factor": 2.737,
+   "peak_stress_mpa": 91.35,
+   "max_deflection_mm": 0.0834
+  }
+ },
+ "gusset=3.8": {
+  "front_lean": {
+   "verdict": "FAIL",
+   "safety_factor": 1.962,
+   "peak_stress_mpa": 127.41,
+   "max_deflection_mm": 0.1518
+  },
+  "shelf_load": {
+   "verdict": "PASS",
+   "safety_factor": 2.88,
+   "peak_stress_mpa": 86.8,
+   "max_deflection_mm": 0.0807
+  }
+ },
+ "gusset=4.4": {
+  "front_lean": {
+   "verdict": "PASS",
+   "safety_factor": 2.072,
+   "peak_stress_mpa": 120.65,
+   "max_deflection_mm": 0.1451
+  },
+  "shelf_load": {
+   "verdict": "PASS",
+   "safety_factor": 3.032,
+   "peak_stress_mpa": 82.46,
+   "max_deflection_mm": 0.0775
+  }
+ },
+ "gusset=4.8": {
+  "front_lean": {
+   "verdict": "PASS",
+   "safety_factor": 2.168,
+   "peak_stress_mpa": 115.3,
+   "max_deflection_mm": 0.1413
+  },
+  "shelf_load": {
+   "verdict": "PASS",
+   "safety_factor": 3.302,
+   "peak_stress_mpa": 75.71,
+   "max_deflection_mm": 0.0757
+  }
+ },
+ "gusset=5.2": {
+  "front_lean": {
+   "verdict": "PASS",
+   "safety_factor": 2.229,
+   "peak_stress_mpa": 112.15,
+   "max_deflection_mm": 0.1377
+  },
+  "shelf_load": {
+   "verdict": "PASS",
+   "safety_factor": 3.265,
+   "peak_stress_mpa": 76.56,
+   "max_deflection_mm": 0.0741
+  }
+ },
+ "gusset=5.6": {
+  "front_lean": {
+   "verdict": "PASS",
+   "safety_factor": 2.289,
+   "peak_stress_mpa": 109.22,
+   "max_deflection_mm": 0.1349
+  },
+  "shelf_load": {
+   "verdict": "PASS",
+   "safety_factor": 3.356,
+   "peak_stress_mpa": 74.49,
+   "max_deflection_mm": 0.0725
+  }
+ },
+ "gusset_reach=120": {
+  "front_lean": {
+   "verdict": "FAIL",
+   "safety_factor": 1.128,
+   "peak_stress_mpa": 221.72,
+   "max_deflection_mm": 0.6411
+  },
+  "shelf_load": {
+   "verdict": "PASS",
+   "safety_factor": 3.242,
+   "peak_stress_mpa": 77.12,
+   "max_deflection_mm": 0.2282
+  }
+ },
+ "gusset_reach=130": {
+  "front_lean": {
+   "verdict": "FAIL",
+   "safety_factor": 1.285,
+   "peak_stress_mpa": 194.61,
+   "max_deflection_mm": 0.4552
+  },
+  "shelf_load": {
+   "verdict": "PASS",
+   "safety_factor": 3.28,
+   "peak_stress_mpa": 76.22,
+   "max_deflection_mm": 0.166
+  }
+ },
+ "gusset_reach=140": {
+  "front_lean": {
+   "verdict": "FAIL",
+   "safety_factor": 1.616,
+   "peak_stress_mpa": 154.67,
+   "max_deflection_mm": 0.3181
+  },
+  "shelf_load": {
+   "verdict": "PASS",
+   "safety_factor": 3.261,
+   "peak_stress_mpa": 76.67,
+   "max_deflection_mm": 0.1237
+  }
+ },
+ "gusset_reach=150": {
+  "front_lean": {
+   "verdict": "PASS",
+   "safety_factor": 2.048,
+   "peak_stress_mpa": 122.08,
+   "max_deflection_mm": 0.2223
+  },
+  "shelf_load": {
+   "verdict": "PASS",
+   "safety_factor": 3.254,
+   "peak_stress_mpa": 76.83,
+   "max_deflection_mm": 0.0965
+  }
+ },
+ "gusset_reach=160": {
+  "front_lean": {
+   "verdict": "PASS",
+   "safety_factor": 2.201,
+   "peak_stress_mpa": 113.6,
+   "max_deflection_mm": 0.1602
+  },
+  "shelf_load": {
+   "verdict": "PASS",
+   "safety_factor": 3.289,
+   "peak_stress_mpa": 76.01,
+   "max_deflection_mm": 0.08
+  }
+ },
+ "gusset_reach=165": {
+  "front_lean": {
+   "verdict": "PASS",
+   "safety_factor": 2.199,
+   "peak_stress_mpa": 113.7,
+   "max_deflection_mm": 0.1394
+  },
+  "shelf_load": {
+   "verdict": "PASS",
+   "safety_factor": 3.213,
+   "peak_stress_mpa": 77.81,
+   "max_deflection_mm": 0.0749
+  }
+ }
+}

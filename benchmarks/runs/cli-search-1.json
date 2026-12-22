@@ -1,0 +1,21 @@
+{
+ "arm": "cli",
+ "task": "search",
+ "repeat": 1,
+ "counts": true,
+ "wrong": [],
+ "cost_usd": 0.0981361,
+ "input": 20,
+ "cache_write": 14771,
+ "cache_read": 91221,
+ "output": 2989,
+ "turns": 10,
+ "tool_calls": {
+  "Bash": 9
+ },
+ "refused_calls": 2,
+ "models": [
+  "claude-sonnet-5-6"
+ ],
+ "answer": "{\"gusset\": 4.4, \"front_lean\": {\"verdict\": \"PASS\", \"safety_factor\": 2.072, \"peak_stress_mpa\": 120.65, \"max_deflection_mm\": 0.1451}, \"shelf_load\": {\"verdict\": \"PASS\", \"safety_factor\": 3.032, \"peak_stress_mpa\": 82.46, \"max_deflection_mm\": 0.0775}}"
+}
