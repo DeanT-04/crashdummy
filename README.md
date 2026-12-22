@@ -196,7 +196,7 @@ Run the tests with `uv run pytest`.
 ```text
 designs/<design>/model.py      the part, as a Python script
 designs/<design>/<test>.json   a stress test: supports, loads, limits
-designs/<design>/user/         sizes and notes you kept in the viewer
+designs/<design>/user/         sizes and notes you kept in the viewer, not in git
 builds/                        generated files, not in git
 solver/                        installs CalculiX
 src/crashdummy/core.py         builds designs and judges tests
